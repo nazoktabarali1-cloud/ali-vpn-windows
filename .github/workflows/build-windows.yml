@@ -9,21 +9,54 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Ensure resources folder exists
+      - name: Ensure resources folder & check mihomo.exe
         shell: pwsh
-        run: New-Item -ItemType Directory -Force -Path resources | Out-Null
+        run: |
+          New-Item -ItemType Directory -Force -Path resources | Out-Null
+          if (Test-Path "resources/mihomo.exe") {
+            Write-Host "OK: resources/mihomo.exe found"
+          } else {
+            Write-Warning "WARNING: resources/mihomo.exe is missing (app will build, but core needs it at runtime)."
+          }
 
       - name: Install dependencies
-        run: npm install
+        shell: pwsh
+        run: |
+          npm install 2>&1 | Tee-Object -FilePath npm-install.log
+          if ($LASTEXITCODE -ne 0) {
+            "### ❌ Error in: Install dependencies" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            Get-Content npm-install.log -Tail 40 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            exit 1
+          }
 
       - name: Build Windows Installer & Portable EXE
-        run: npm run build
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm run build 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            "### ❌ Error in: Build Windows EXE (exit $code)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            Get-Content build.log -Tail 60 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            exit $code
+          }
+          "### ✅ Build Succeeded" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          Get-ChildItem -Path dist -Filter *.exe | ForEach-Object {
+            "- **$($_.Name)** ($([math]::Round($_.Length / 1MB, 1)) MB)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
@@ -31,3 +64,4 @@ jobs:
           name: AliVPN-Windows-EXE
           path: |
             dist/*.exe
+          if-no-files-found: error
