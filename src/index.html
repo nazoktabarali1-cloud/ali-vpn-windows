@@ -822,6 +822,29 @@
             </div>
           </div>
         </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">ابزارهای حرفه‌ای (Pro Suite)</span>
+            <span class="muted" id="proHint">متصل به 4 ماژول</span>
+          </div>
+          <div class="row wrap">
+            <button class="btn btn-sm" onclick="proAction('speed')">تست سرعت</button>
+            <button class="btn btn-sm" onclick="proAction('audit')">ممیزی امنیتی</button>
+            <button class="btn btn-sm" onclick="proAction('bench')">بنچمارک سرورها</button>
+            <button class="btn btn-sm" onclick="proAction('pac')">روشن/خاموش PAC</button>
+            <button class="btn btn-sm" onclick="proAction('lan')">آدرس‌های LAN</button>
+            <button class="btn btn-sm" onclick="proAction('ports')">وضعیت پورت‌ها</button>
+            <button class="btn btn-sm" onclick="proAction('tun')">وضعیت TUN/Wintun</button>
+            <button class="btn btn-sm" onclick="proAction('geo')">آپدیت GeoData</button>
+            <button class="btn btn-sm" onclick="proAction('usage')">پیش‌بینی مصرف</button>
+            <button class="btn btn-sm" onclick="proAction('log')">تحلیل لاگ</button>
+            <button class="btn btn-sm" onclick="proAction('sys')">اطلاعات سیستم</button>
+            <button class="btn btn-ok btn-sm" onclick="proAction('sleep30')">تایمر قطع 30 دقیقه</button>
+            <button class="btn btn-err btn-sm" onclick="proAction('sleepOff')">لغو تایمر</button>
+          </div>
+          <pre class="console" id="proOutput" style="margin-top:12px;max-height:220px">برای اجرای هر ابزار روی دکمه آن کلیک کنید.</pre>
+        </div>
       </section>
 
       <!-- CLOUD SYNC -->
@@ -1236,6 +1259,33 @@
     async function refreshLogs() { $('logsBox').textContent = (await window.vpnApi.getLogs()) || 'هنوز لاگی ثبت نشده است.'; }
     async function copyLogs() { await navigator.clipboard.writeText($('logsBox').textContent); toast('لاگ کپی شد.'); }
     async function clearLogs() { await window.vpnApi.clearLogs(); refreshLogs(); }
+
+    async function proAction(kind) {
+      const out = $('proOutput');
+      out.textContent = 'در حال اجرا...';
+      try {
+        let res;
+        if (kind === 'speed') res = await window.vpnApi.runSpeedTest();
+        else if (kind === 'audit') res = await window.vpnApi.securityAudit();
+        else if (kind === 'bench') res = await window.vpnApi.runBenchmark({ rounds: 2, concurrency: 5 });
+        else if (kind === 'pac') {
+          const st = await window.vpnApi.pacStatus();
+          res = st.running ? await window.vpnApi.pacStop() : await window.vpnApi.pacStart();
+        }
+        else if (kind === 'lan') res = await window.vpnApi.lanEndpoints();
+        else if (kind === 'ports') res = await window.vpnApi.checkCorePorts();
+        else if (kind === 'tun') res = await window.vpnApi.tunStatus();
+        else if (kind === 'geo') res = await window.vpnApi.geoUpdateAll();
+        else if (kind === 'usage') res = await window.vpnApi.usageProjection();
+        else if (kind === 'log') res = await window.vpnApi.analyzeLogs();
+        else if (kind === 'sys') res = await window.vpnApi.systemInfo();
+        else if (kind === 'sleep30') res = await window.vpnApi.sleepTimerStart(30);
+        else if (kind === 'sleepOff') res = await window.vpnApi.sleepTimerCancel();
+        out.textContent = JSON.stringify(res, null, 2);
+      } catch (err) {
+        out.textContent = `Error: ${err.message}`;
+      }
+    }
 
     (async () => {
       $('swatchBox').innerHTML = ACCENTS.map((c) => `<div class="swatch" data-color="${c}" style="background:${c}" onclick="setAccent('${c}')"></div>`).join('');
