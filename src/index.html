@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ali VPN</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --ok: #10b981;
+      --err: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg); color: var(--text);
+      display: grid; grid-template-columns: 210px 1fr; height: 100vh; overflow: hidden;
+    }
+    aside {
+      border-inline-end: 1px solid var(--border);
+      padding: 16px 12px; display: flex; flex-direction: column; gap: 6px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .brand { font-size: 16px; font-weight: 800; padding: 6px 8px 14px; color: var(--accent); direction: ltr; text-align: center; }
+    .nav-btn {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 10px 12px; border-radius: 12px; cursor: pointer; font-family: inherit;
+      font-weight: 600; font-size: 13px; text-align: start; transition: 0.15s;
+    }
+    .nav-btn.active, .nav-btn:hover {
+      background: var(--surface); border-color: var(--border); color: var(--text);
+    }
+    main { padding: 18px 22px; overflow-y: auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px; backdrop-filter: blur(12px);
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hero { text-align: center; padding: 26px 16px; }
+    .power-btn {
+      width: 146px; height: 146px; border-radius: 50%; margin: 12px auto;
+      border: 2px solid var(--border); background: rgba(255,255,255,0.04);
+      color: var(--text); font-size: 15px; font-weight: 800; cursor: pointer;
+      transition: 0.2s; font-family: inherit;
+    }
+    .power-btn.connected { border-color: var(--ok); background: rgba(16,185,129,0.16); color: var(--ok); box-shadow: 0 0 36px rgba(16,185,129,0.28); }
+    .btn {
+      border: 1px solid rgba(34,211,238,0.4); background: rgba(34,211,238,0.14);
+      color: var(--accent); border-radius: 11px; padding: 8px 14px; cursor: pointer;
+      font-family: inherit; font-weight: 600; font-size: 12px;
+    }
+    .btn-ok { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.14); color: var(--ok); }
+    .btn-err { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.14); color: var(--err); }
+    input, textarea, select {
+      width: 100%; background: #05080f; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+      font-family: inherit; font-size: 12px; outline: none; margin-bottom: 8px;
+    }
+    .ltr { direction: ltr; font-family: Consolas, monospace; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .stat-val { font-size: 17px; font-weight: 800; direction: ltr; margin-top: 4px; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .item.active { border-color: var(--ok); background: rgba(16,185,129,0.1); }
+    pre {
+      background: #05080f; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; max-height: 360px; overflow: auto; direction: ltr; font-size: 11px;
+    }
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0a0f1c; border: 1px solid var(--accent); padding: 9px 16px;
+      border-radius: 12px; font-size: 12px; opacity: 0; transition: 0.2s; pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">Ali VPN · Desktop</div>
+    <button class="nav-btn active" onclick="go('dash', this)">داشبورد</button>
+    <button class="nav-btn" onclick="go('servers', this)">سرورها</button>
+    <button class="nav-btn" onclick="go('subs', this)">اشتراک‌ها</button>
+    <button class="nav-btn" onclick="go('tools', this)">ابزارها و قوانین</button>
+    <button class="nav-btn" onclick="go('sync', this)">Cloud Sync</button>
+    <button class="nav-btn" onclick="go('settings', this)">تنظیمات و لاگ</button>
+  </aside>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="p-dash" class="page active">
+      <div class="card hero">
+        <div class="muted" id="lblStatus">آفلاین</div>
+        <button class="power-btn" id="btnPower" onclick="toggleConn()">اتصال</button>
+        <div class="muted ltr" id="lblTimer">00:00:00</div>
+        <div class="row" style="justify-content:center;margin-top:12px">
+          <button class="btn" onclick="setMode('rule')">RULE</button>
+          <button class="btn" onclick="setMode('global')">GLOBAL</button>
+          <button class="btn" onclick="setMode('direct')">DIRECT</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="muted">سرعت دانلود / کل</div>
+          <div class="stat-val" id="downVal">0 B/s</div>
+          <div class="muted ltr" id="downTot">Total: 0 B</div>
+        </div>
+        <div class="card">
+          <div class="muted">سرعت آپلود / کل</div>
+          <div class="stat-val" id="upVal">0 B/s</div>
+          <div class="muted ltr" id="upTot">Total: 0 B</div>
+        </div>
+      </div>
+      <div class="card row" style="justify-content:space-between">
+        <div>
+          <div class="muted">آی‌پی عمومی</div>
+          <div class="stat-val" id="ipVal">---.---.---.---</div>
+          <div class="muted" id="ipGeo"></div>
+        </div>
+        <button class="btn" onclick="refreshIp()">بروزرسانی IP</button>
+      </div>
+    </section>
+
+    <!-- Servers -->
+    <section id="p-servers" class="page">
+      <div class="card row" style="justify-content:space-between">
+        <strong>سرورهای فعال</strong>
+        <button class="btn btn-ok" onclick="loadProxies()">بروزرسانی لیست</button>
+      </div>
+      <div id="serversList"></div>
+    </section>
+
+    <!-- Subscriptions -->
+    <section id="p-subs" class="page">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px">افزودن لینک اشتراک</div>
+        <input id="subName" placeholder="نام (اختیاری)" />
+        <input id="subUrl" class="ltr" placeholder="https://..." />
+        <button class="btn" onclick="addSub()">دریافت و ذخیره</button>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px">وارد کردن کانفیگ مستقیم (URI / YAML)</div>
+        <input id="dirName" placeholder="نام کانفیگ" />
+        <textarea id="dirRaw" rows="3" class="ltr" placeholder="vless://... / vmess://... / Clash YAML"></textarea>
+        <button class="btn btn-ok" onclick="addDirect()">افزودن کانفیگ</button>
+      </div>
+      <div id="subsList"></div>
+    </section>
+
+    <!-- Tools & Rules -->
+    <section id="p-tools" class="page">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px">قوانین سفارشی مسیریابی</div>
+        <div class="row">
+          <select id="ruleType" style="width:180px">
+            <option>DOMAIN-SUFFIX</option>
+            <option>DOMAIN-KEYWORD</option>
+            <option>DOMAIN</option>
+            <option>IP-CIDR</option>
+          </select>
+          <input id="rulePat" class="ltr" placeholder="ir یا 192.168.1.0/24" />
+          <select id="ruleAct" style="width:130px">
+            <option>DIRECT</option>
+            <option>PROXY</option>
+            <option>REJECT</option>
+          </select>
+          <button class="btn" onclick="addRule()">افزودن</button>
+        </div>
+        <div id="rulesList" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <strong>عیب‌یابی شبکه</strong>
+          <button class="btn" onclick="runDiag()">اجرای تست</button>
+        </div>
+        <div id="diagBox" class="muted ltr"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px">پشتیبان‌گیری محلی (JSON)</div>
+        <div class="row">
+          <button class="btn" onclick="exportBak()">کپی بکاپ در کلیپ‌بورد</button>
+          <button class="btn btn-ok" onclick="importBak()">بازیابی از کلیپ‌بورد</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cloud Sync -->
+    <section id="p-sync" class="page">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:10px">همگام‌سازی ابری مرکزی (Render + PostgreSQL)</div>
+        <input id="syncUrl" class="ltr" placeholder="https://ali-office.onrender.com" />
+        <input id="syncUser" class="ltr" placeholder="ali" />
+        <input id="syncKey" class="ltr" type="password" placeholder="API Key (اختیاری)" />
+        <div class="muted" id="syncLast" style="margin-bottom:10px">آخرین همگام‌سازی: --</div>
+        <div class="row">
+          <button class="btn" onclick="doPush()">آپلود (Push)</button>
+          <button class="btn btn-ok" onclick="doPull()">دریافت (Pull)</button>
+          <button class="btn" onclick="saveSync()">ذخیره</button>
+        </div>
+        <div class="muted" id="syncMsg" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- Settings & Logs -->
+    <section id="p-settings" class="page">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:10px">تنظیمات هسته و سیستم</div>
+        <div class="grid-2">
+          <label class="row"><input type="checkbox" id="sSysProxy" style="width:auto" /> System Proxy ویندوز</label>
+          <label class="row"><input type="checkbox" id="sAutoStart" style="width:auto" /> اجرا با شروع ویندوز</label>
+          <label class="row"><input type="checkbox" id="sAllowLan" style="width:auto" /> Allow LAN</label>
+          <label class="row"><input type="checkbox" id="sFailover" style="width:auto" /> Smart Failover</label>
+        </div>
+        <input id="sDns" class="ltr" style="margin-top:8px" placeholder="https://1.1.1.1/dns-query" />
+        <div class="row">
+          <button class="btn" onclick="saveSets()">ذخیره تنظیمات</button>
+          <button class="btn" onclick="toggleLang()">فارسی / English</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <strong>لاگ زنده هسته</strong>
+          <div class="row">
+            <button class="btn" onclick="refreshLogs()">بروزرسانی</button>
+            <button class="btn btn-err" onclick="clearLogs()">پاک کردن</button>
+          </div>
+        </div>
+        <pre id="logsBox"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    let store = {};
+    let state = {};
+    let timer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const fmtBytes = (b) => {
+      b = Number(b || 0);
+      if (b <= 0) return '0 B';
+      const u = ['B', 'KB', 'MB', 'GB'];
+      let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; }
+      return `${b.toFixed(i >= 2 ? 1 : 0)} ${u[i]}`;
+    };
+    const toast = (m) => {
+      const t = $('toast'); t.textContent = m; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    };
+    function go(name, btn) {
+      document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+      $('p-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (name === 'servers') loadProxies();
+      if (name === 'settings') refreshLogs();
+    }
+    function renderState(s) {
+      state = s || state;
+      $('lblStatus').textContent = state.lastError || state.statusText || 'آفلاین';
+      const btn = $('btnPower');
+      btn.className = 'power-btn' + (state.connected ? ' connected' : '');
+      btn.textContent = state.connected ? 'قطع' : (state.connecting ? '...' : 'اتصال');
+      $('downVal').textContent = fmtBytes(state.downSpeed) + '/s';
+      $('upVal').textContent = fmtBytes(state.upSpeed) + '/s';
+      $('downTot').textContent = 'Total: ' + fmtBytes(state.downTotal);
+      $('upTot').textContent = 'Total: ' + fmtBytes(state.upTotal);
+    }
+    function renderStore() {
+      const profiles = store.profiles || [];
+      $('subsList').innerHTML = profiles.map((p) => `
+        <div class="item ${p.id === store.activeProfileId ? 'active' : ''}">
+          <div><strong>${p.name}</strong><div class="muted">${p.nodeCount || 0} نود</div></div>
+          <div class="row">
+            <button class="btn" onclick="selectProf('${p.id}')">انتخاب</button>
+            <button class="btn btn-err" onclick="delProf('${p.id}')">حذف</button>
+          </div>
+        </div>`).join('') || '<div class="muted">هنوز اشتراکی اضافه نشده.</div>';
+
+      const rules = store.rules || [];
+      $('rulesList').innerHTML = rules.map((r, i) => `
+        <div class="item"><span class="ltr">${r.matchType},${r.pattern},${r.action}</span>
+        <button class="btn btn-err" onclick="delRule(${i})">حذف</button></div>`).join('');
+
+      const s = store.settings || {};
+      $('sSysProxy').checked = !!s.systemProxy;
+      $('sAutoStart').checked = !!s.autoStart;
+      $('sAllowLan').checked = !!s.allowLan;
+      $('sFailover').checked = !!s.smartFailover;
+      $('sDns').value = s.primaryDns || '';
+
+      const c = store.cloudSync || {};
+      $('syncUrl').value = c.serverUrl || 'https://ali-office.onrender.com';
+      $('syncUser').value = c.userId || 'ali';
+      $('syncKey').value = c.apiKey || '';
+      $('syncLast').textContent = 'آخرین همگام‌سازی: ' + (c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'هنوز انجام نشده');
+    }
+
+    async function toggleConn() {
+      if (state.connected || state.connecting) await window.vpnApi.disconnect();
+      else {
+        const r = await window.vpnApi.connect();
+        if (!r.ok) toast(r.error || 'خطا');
+        else { refreshIp(); loadProxies(); }
+      }
+    }
+    async function setMode(m) {
+      const r = await window.vpnApi.setRoutingMode(m);
+      toast(r.ok ? `Mode: ${m.toUpperCase()}` : 'خطا در تغییر مود');
+    }
+    async function refreshIp() {
+      $('ipVal').textContent = '...';
+      const r = await window.vpnApi.fetchIp();
+      if (r.ok) { $('ipVal').textContent = r.ip; $('ipGeo').textContent = `${r.country} ${r.city} · ${r.isp}`; }
+      else $('ipVal').textContent = r.error || 'Error';
+    }
+    async function loadProxies() {
+      const r = await window.vpnApi.getProxies();
+      const grp = r.proxies?.PROXY;
+      if (!r.ok || !grp?.all) { $('serversList').innerHTML = '<div class="muted">برای مشاهده سرورها ابتدا متصل شوید.</div>'; return; }
+      $('serversList').innerHTML = grp.all.map((n) => `
+        <div class="item ${grp.now === n ? 'active' : ''}">
+          <span>${n}</span>
+          <div class="row">
+            <button class="btn" onclick="pingOne('${n.replace(/'/g, "\\'")}')">پینگ</button>
+            <button class="btn btn-ok" onclick="pickProxy('${n.replace(/'/g, "\\'")}')">انتخاب</button>
+          </div>
+        </div>`).join('');
+    }
+    async function pickProxy(n) { await window.vpnApi.selectProxy('PROXY', n); toast(`انتخاب شد: ${n}`); loadProxies(); }
+    async function pingOne(n) { const r = await window.vpnApi.testPing(n); toast(r.delay > 0 ? `${n}: ${r.delay} ms` : 'Timeout'); }
+    async function addSub() {
+      const r = await window.vpnApi.addSubUrl({ name: $('subName').value, url: $('subUrl').value });
+      if (r.ok) { store = r.store; renderStore(); toast('اشتراک اضافه شد.'); } else toast(r.error);
+    }
+    async function addDirect() {
+      const r = await window.vpnApi.importDirect({ name: $('dirName').value, rawConfig: $('dirRaw').value });
+      if (r.ok) { store = r.store; renderStore(); toast('کانفیگ اضافه شد.'); } else toast(r.error);
+    }
+    async function selectProf(id) { store = await window.vpnApi.selectProfile(id); renderStore(); }
+    async function delProf(id) { store = await window.vpnApi.deleteProfile(id); renderStore(); }
+    async function addRule() {
+      const pat = $('rulePat').value.trim(); if (!pat) return;
+      const next = [...(store.rules || []), { matchType: $('ruleType').value, pattern: pat, action: $('ruleAct').value, enabled: true }];
+      store = await window.vpnApi.saveRules(next); $('rulePat').value = ''; renderStore();
+    }
+    async function delRule(i) {
+      const next = (store.rules || []).filter((_, idx) => idx !== i);
+      store = await window.vpnApi.saveRules(next); renderStore();
+    }
+    async function runDiag() {
+      const res = await window.vpnApi.runDiagnostics();
+      $('diagBox').innerHTML = res.map((s) => `<div style="color:${s.ok ? '#10b981' : '#ef4444'}">${s.ok ? '✓' : '✕'} ${s.name}: ${s.detail}</div>`).join('');
+    }
+    async function exportBak() {
+      const json = await window.vpnApi.exportBackup();
+      await navigator.clipboard.writeText(json); toast('بکاپ کپی شد.');
+    }
+    async function importBak() {
+      const txt = await navigator.clipboard.readText();
+      const r = await window.vpnApi.importBackup(txt);
+      if (r.ok) { store = r.store; renderStore(); toast('بازیابی انجام شد.'); } else toast(r.error);
+    }
+    const syncCfg = () => ({ serverUrl: $('syncUrl').value, userId: $('syncUser').value, apiKey: $('syncKey').value });
+    async function saveSync() { store.cloudSync = await window.vpnApi.saveCloudConfig(syncCfg()); renderStore(); toast('ذخیره شد.'); }
+    async function doPush() {
+      $('syncMsg').textContent = 'در حال آپلود...';
+      const r = await window.vpnApi.cloudPush(syncCfg());
+      $('syncMsg').textContent = r.message;
+      if (r.cloudSync) { store.cloudSync = r.cloudSync; renderStore(); }
+    }
+    async function doPull() {
+      $('syncMsg').textContent = 'در حال دریافت...';
+      const r = await window.vpnApi.cloudPull(syncCfg());
+      $('syncMsg').textContent = r.message;
+      if (r.store) { store = r.store; renderStore(); }
+    }
+    async function saveSets() {
+      store = await window.vpnApi.saveSettings({
+        systemProxy: $('sSysProxy').checked,
+        autoStart: $('sAutoStart').checked,
+        allowLan: $('sAllowLan').checked,
+        smartFailover: $('sFailover').checked,
+        primaryDns: $('sDns').value.trim()
+      });
+      toast('تنظیمات ذخیره شد.');
+    }
+    function toggleLang() {
+      const rtl = document.documentElement.dir === 'rtl';
+      document.documentElement.dir = rtl ? 'ltr' : 'rtl';
+      document.documentElement.lang = rtl ? 'en' : 'fa';
+    }
+    async function refreshLogs() { $('logsBox').textContent = await window.vpnApi.getLogs(); }
+    async function clearLogs() { await window.vpnApi.clearLogs(); refreshLogs(); }
+
+    (async () => {
+      const boot = await window.vpnApi.getBootstrap();
+      store = boot.store || {};
+      renderStore();
+      renderState(boot.runtime || {});
+      window.vpnApi.onState(renderState);
+      timer = setInterval(() => {
+        if (!state.connected || !state.connectedSince) { $('lblTimer').textContent = '00:00:00'; return; }
+        const sec = Math.max(0, Math.floor((Date.now() - state.connectedSince) / 1000));
+        $('lblTimer').textContent = [Math.floor(sec/3600), Math.floor((sec%3600)/60), sec%60].map((v)=>String(v).padStart(2,'0')).join(':');
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>
