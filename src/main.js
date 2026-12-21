@@ -7,8 +7,36 @@ const dns = require('dns').promises;
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 
+// ماژول‌های حرفه‌ای
+const { PacServer, TrafficMonitor, LatencyBenchmark, SubscriptionScheduler, SecurityVault } = require('./pro-features');
+const { TunManager, DnsLeakGuard, SplitProcessRouter, GeoDataUpdater } = require('./pro-network');
+const {
+  LanShareInfo,
+  UsageProjector,
+  YamlHealthChecker,
+  ModePresets,
+  HostsOverrideManager,
+  WifiProfileDetector,
+  LogAnalyzer,
+  AutoDisconnectTimer,
+  ClipboardDetector
+} = require('./pro-utils');
+const {
+  FavoritesAndNotes,
+  SpeedTestRunner,
+  ProxyPortScanner,
+  SubUserInfoParser,
+  ConfigTemplateGenerator,
+  SessionHistoryStore,
+  AutoReconnectBackoff,
+  WindowsFirewallHelper,
+  UrlSchemeHandler,
+  SystemInfoReporter
+} = require('./pro-extras');
+
 const MIXED_PORT = 7890;
 const CONTROLLER_PORT = 9090;
+const PAC_PORT = 7892;
 const DEFAULT_CLOUD_URL = 'https://ali-office.onrender.com';
 const DEFAULT_USER_ID = 'ali';
 const APP_NAME = 'vpn';
@@ -64,6 +92,8 @@ function defaultStore() {
       fallbackDns: '8.8.8.8',
       fakeIp: true,
       systemProxy: true,
+      tunEnabled: false,
+      tunStack: 'mixed',
       autoStart: false,
       smartFailover: true,
       quotaEnabled: false,
@@ -77,6 +107,10 @@ function defaultStore() {
       lastSyncAt: 0
     },
     rules: [],
+    processRules: [],
+    hostsEntries: [],
+    serverMeta: { favorites: [], notes: {}, tags: {} },
+    sessions: [],
     dailyTraffic: {},
     timestamps: {
       coreUpdatedAt: 0,
@@ -96,6 +130,7 @@ function loadStore() {
       ...raw,
       settings: { ...def.settings, ...(raw.settings || {}) },
       cloudSync: { ...def.cloudSync, ...(raw.cloudSync || {}) },
+      serverMeta: { ...def.serverMeta, ...(raw.serverMeta || {}) },
       timestamps: { ...def.timestamps, ...(raw.timestamps || {}) }
     };
   } catch {
@@ -110,7 +145,7 @@ function saveStore(store) {
 function addLog(line) {
   const ts = new Date().toISOString().slice(11, 19);
   runtime.logs.push(`[${ts}] ${String(line).trim()}`);
-  if (runtime.logs.length > 200) runtime.logs.shift();
+  if (runtime.logs.length > 250) runtime.logs.shift();
 }
 
 function emitState() {
@@ -132,6 +167,41 @@ function emitState() {
   updateTrayMenu();
 }
 
+// ---------- نمونه‌سازی از ماژول‌های Pro ----------
+const pacServer = new PacServer({ proxyPort: MIXED_PORT, pacPort: PAC_PORT });
+const trafficMonitor = new TrafficMonitor(mihomoApi);
+const benchmark = new LatencyBenchmark(mihomoApi);
+const tunManager = new TunManager(mihomoWorkDir());
+const geoUpdater = new GeoDataUpdater(mihomoWorkDir());
+const sleepTimer = new AutoDisconnectTimer(() => {
+  addLog('[SleepTimer] Auto-disconnect triggered');
+  stopVpn('اتصال توسط تایمر قطع شد.');
+});
+const reconnectBackoff = new AutoReconnectBackoff();
+let favMeta = new FavoritesAndNotes();
+let sessionStore = new SessionHistoryStore();
+const subScheduler = new SubscriptionScheduler({
+  onLog: addLog,
+  onUpdateProfile: async (p) => {
+    const res = await fetch(p.url, { headers: { 'User-Agent': 'clash.meta mihomo' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const newBody = normalizeToYaml(await res.text());
+    if (!/proxies\s*:/i.test(newBody)) return null;
+    const f = path.join(profilesDir(), `${p.id}.yaml`);
+    const oldBody = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    const diff = SubscriptionScheduler.computeNodeDiff(oldBody, newBody);
+    fs.writeFileSync(f, newBody, 'utf8');
+    const store = loadStore();
+    const target = store.profiles.find((x) => x.id === p.id);
+    if (target) {
+      target.nodeCount = countYamlProxies(newBody);
+      target.updatedAt = Date.now();
+      saveStore(store);
+    }
+    return diff;
+  }
+});
+
 // ---------- تنظیم System Proxy ویندوز ----------
 function setWindowsSystemProxy(enable) {
   if (process.platform !== 'win32') return;
@@ -150,14 +220,11 @@ function mihomoApi(method, apiPath, bodyObj = null, timeoutMs = 4500) {
   return new Promise((resolve) => {
     const payload = bodyObj ? JSON.stringify(bodyObj) : null;
     const headers = {};
-    if (runtime.controllerSecret) {
-      headers.Authorization = `Bearer ${runtime.controllerSecret}`;
-    }
+    if (runtime.controllerSecret) headers.Authorization = `Bearer ${runtime.controllerSecret}`;
     if (payload) {
       headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = Buffer.byteLength(payload);
     }
-
     const req = http.request({
       hostname: '127.0.0.1',
       port: CONTROLLER_PORT,
@@ -171,10 +238,7 @@ function mihomoApi(method, apiPath, bodyObj = null, timeoutMs = 4500) {
       res.on('end', () => resolve({ status: res.statusCode || 0, body: data }));
     });
     req.on('error', (err) => resolve({ status: 0, body: err.message }));
-    req.on('timeout', () => {
-      req.destroy();
-      resolve({ status: 0, body: 'timeout' });
-    });
+    req.on('timeout', () => { req.destroy(); resolve({ status: 0, body: 'timeout' }); });
     if (payload) req.write(payload);
     req.end();
   });
@@ -262,27 +326,22 @@ function parseProxyUrisToYaml(rawInput) {
           const [up, sp] = cleanMain.split('@');
           const decU = decodeB64(up) || up;
           [method, password] = decU.split(':');
-          const lastColon = sp.lastIndexOf(':');
-          host = sp.slice(0, lastColon);
-          port = sp.slice(lastColon + 1);
+          const lc = sp.lastIndexOf(':');
+          host = sp.slice(0, lc); port = sp.slice(lc + 1);
         } else {
           const dec = decodeB64(cleanMain);
           if (!dec || !dec.includes('@')) continue;
           const [up, sp] = dec.split('@');
           [method, password] = up.split(':');
-          const lastColon = sp.lastIndexOf(':');
-          host = sp.slice(0, lastColon);
-          port = sp.slice(lastColon + 1);
+          const lc = sp.lastIndexOf(':');
+          host = sp.slice(0, lc); port = sp.slice(lc + 1);
         }
         const name = decodeURIComponent(hashPart || '') || `SS-${idx++}`;
         const unique = names.includes(name) ? `${name} #${idx}` : name;
-        const b = `  - name: "${esc(unique)}"\n    type: ss\n    server: ${host}\n    port: ${port}\n    cipher: "${esc(method)}"\n    password: "${esc(password)}"\n    udp: true`;
+        blocks.push(`  - name: "${esc(unique)}"\n    type: ss\n    server: ${host}\n    port: ${port}\n    cipher: "${esc(method)}"\n    password: "${esc(password)}"\n    udp: true`);
         names.push(unique);
-        blocks.push(b);
       }
-    } catch {
-      // skip invalid line
-    }
+    } catch {}
   }
 
   if (!blocks.length) return null;
@@ -334,12 +393,21 @@ function buildFinalConfig(rawYaml, store, secret) {
   const skip = new Set([
     'port', 'socks-port', 'redir-port', 'tproxy-port', 'mixed-port',
     'allow-lan', 'bind-address', 'external-controller', 'secret',
-    'tun', 'dns', 'ipv6', 'log-level', 'profile'
+    'tun', 'dns', 'ipv6', 'log-level', 'profile', 'hosts'
   ]);
   const bindAddr = s.allowLan ? '0.0.0.0' : '127.0.0.1';
   const resolver = s.dnsMode === 'system'
     ? (s.fallbackDns || '8.8.8.8')
     : (s.primaryDns || (s.dnsMode === 'dot' ? 'tls://1.1.1.1:853' : 'https://1.1.1.1/dns-query'));
+
+  const dnsBlock = DnsLeakGuard.buildHardenedDnsYaml({
+    ipv6: s.ipv6,
+    fakeIp: s.fakeIp,
+    remoteDns: resolver,
+    fallbackDns: s.dnsMode === 'dot' ? 'tls://dns.google:853' : 'https://dns.google/dns-query',
+    bootstrapDns: [s.fallbackDns || '8.8.8.8', '1.1.1.1'],
+    bypassIranDomains: true
+  });
 
   const header = [
     `mixed-port: ${MIXED_PORT}`,
@@ -353,17 +421,7 @@ function buildFinalConfig(rawYaml, store, secret) {
     'profile:',
     '  store-selected: true',
     '  store-fake-ip: false',
-    'tun:',
-    '  enable: false',
-    'dns:',
-    '  enable: true',
-    `  ipv6: ${Boolean(s.ipv6)}`,
-    `  enhanced-mode: ${s.fakeIp ? 'fake-ip' : 'redir-host'}`,
-    '  default-nameserver:',
-    `    - ${s.fallbackDns || '8.8.8.8'}`,
-    '    - 1.1.1.1',
-    '  nameserver:',
-    `    - "${resolver}"`,
+    dnsBlock,
     ''
   ].join('\n');
 
@@ -380,18 +438,27 @@ function buildFinalConfig(rawYaml, store, secret) {
 
   let merged = `${header}\n${outLines.join('\n').trim()}\n`;
 
-  // تزریق قوانین سفارشی کاربر
+  // تزریق تنظیمات TUN
+  merged = tunManager.injectTunConfig(merged, {
+    enable: Boolean(s.tunEnabled),
+    stack: s.tunStack || 'mixed'
+  });
+
+  // تزریق Hosts سفارشی
+  merged = HostsOverrideManager.injectIntoYaml(merged, store.hostsEntries || []);
+
+  // تزریق قوانین پروسه (Split Tunneling ویندوز)
+  merged = SplitProcessRouter.injectProcessRules(merged, store.processRules || []);
+
+  // تزریق قوانین سفارشی دامنه/IP
   const activeRules = (store.rules || []).filter((r) => r.enabled !== false && r.pattern);
   if (activeRules.length > 0) {
     const linesToInject = activeRules.map((r) => {
       const extra = r.matchType === 'IP-CIDR' ? ',no-resolve' : '';
       return `  - ${r.matchType},${r.pattern},${r.action}${extra}`;
     }).join('\n');
-    if (/^rules\s*:/m.test(merged)) {
-      merged = merged.replace(/^rules\s*:/m, `rules:\n${linesToInject}`);
-    } else {
-      merged += `\nrules:\n${linesToInject}\n  - MATCH,PROXY\n`;
-    }
+    if (/^rules\s*:/m.test(merged)) merged = merged.replace(/^rules\s*:/m, `rules:\n${linesToInject}`);
+    else merged += `\nrules:\n${linesToInject}\n  - MATCH,PROXY\n`;
   }
 
   return merged;
@@ -424,20 +491,16 @@ function addDailyTraffic(deltaDown, deltaUp) {
 async function startVpn() {
   const store = loadStore();
   const profile = store.profiles.find((p) => p.id === store.activeProfileId);
-  if (!profile) {
-    return { ok: false, error: 'ابتدا یک اشتراک یا کانفیگ اضافه کنید.' };
-  }
+  if (!profile) return { ok: false, error: 'ابتدا یک اشتراک یا کانفیگ اضافه کنید.' };
   const yamlPath = path.join(profilesDir(), `${profile.id}.yaml`);
-  if (!fs.existsSync(yamlPath)) {
-    return { ok: false, error: 'فایل پروفایل پیدا نشد.' };
-  }
+  if (!fs.existsSync(yamlPath)) return { ok: false, error: 'فایل پروفایل پیدا نشد.' };
 
   const binPath = findMihomoBinary();
-  if (!binPath) {
-    return { ok: false, error: 'فایل mihomo.exe در پوشه resources پیدا نشد.' };
-  }
+  if (!binPath) return { ok: false, error: 'فایل mihomo.exe در پوشه resources پیدا نشد.' };
 
   stopVpn();
+  reconnectBackoff.reset();
+  trafficMonitor.reset();
   runtime.connecting = true;
   runtime.lastError = '';
   runtime.statusText = 'در حال اتصال...';
@@ -464,10 +527,7 @@ async function startVpn() {
     let ready = false;
     for (let i = 0; i < 35; i++) {
       const r = await mihomoApi('GET', '/version', null, 800);
-      if (r.status >= 200 && r.status < 300) {
-        ready = true;
-        break;
-      }
+      if (r.status >= 200 && r.status < 300) { ready = true; break; }
       await new Promise((res) => setTimeout(res, 250));
     }
     if (!ready) throw new Error('هسته Mihomo آماده نشد.');
@@ -478,10 +538,9 @@ async function startVpn() {
     runtime.connected = true;
     runtime.statusText = 'متصل';
     runtime.connectedSince = Date.now();
-    runtime.downSpeed = 0;
-    runtime.upSpeed = 0;
-    runtime.downTotal = 0;
-    runtime.upTotal = 0;
+    runtime.downSpeed = 0; runtime.upSpeed = 0;
+    runtime.downTotal = 0; runtime.upTotal = 0;
+    sessionStore.startSession({ profileName: profile.name });
     emitState();
 
     startStatsAndWatchdog();
@@ -495,15 +554,21 @@ async function startVpn() {
 function stopVpn(errMsg = '') {
   if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
   if (watchdogTimer) { clearInterval(watchdogTimer); watchdogTimer = null; }
+  sleepTimer.cancel();
   setWindowsSystemProxy(false);
   if (mihomoProc) {
     try { mihomoProc.kill(); } catch {}
     mihomoProc = null;
   }
+  const ended = sessionStore.endSession();
+  if (ended) {
+    const store = loadStore();
+    store.sessions = sessionStore.getSummary().sessions;
+    saveStore(store);
+  }
   runtime.connected = false;
   runtime.connecting = false;
-  runtime.downSpeed = 0;
-  runtime.upSpeed = 0;
+  runtime.downSpeed = 0; runtime.upSpeed = 0;
   runtime.connectedSince = 0;
   runtime.lastError = errMsg;
   runtime.statusText = errMsg ? 'خطا' : 'آفلاین';
@@ -533,11 +598,8 @@ function startStatsAndWatchdog() {
           runtime.upSpeed = Math.round(dUp / dt);
           addDailyTraffic(dDown, dUp);
         }
-        runtime.downTotal = curDown;
-        runtime.upTotal = curUp;
-        prevDown = curDown;
-        prevUp = curUp;
-        prevTs = now;
+        runtime.downTotal = curDown; runtime.upTotal = curUp;
+        prevDown = curDown; prevUp = curUp; prevTs = now;
         emitState();
 
         const store = loadStore();
@@ -545,9 +607,7 @@ function startStatsAndWatchdog() {
           const todayKey = new Date().toISOString().slice(0, 10);
           const today = store.dailyTraffic[todayKey] || { down: 0, up: 0 };
           const limit = store.settings.quotaDailyMb * 1024 * 1024;
-          if (today.down + today.up >= limit) {
-            stopVpn('سقف مصرف روزانه تکمیل شد.');
-          }
+          if (today.down + today.up >= limit) stopVpn('سقف مصرف روزانه تکمیل شد.');
         }
       } catch {}
     }
@@ -558,17 +618,11 @@ function startStatsAndWatchdog() {
     const r = await mihomoApi('GET', '/version', null, 2500);
     if (r.status >= 200 && r.status < 300) {
       watchdogFails = 0;
-    } else {
-      watchdogFails++;
-      if (watchdogFails >= 3) {
-        watchdogFails = 0;
-        const store = loadStore();
-        if (store.settings.smartFailover) {
-          const switched = await tryFailover();
-          if (switched) return;
-        }
-        stopVpn('ارتباط با هسته قطع شد.');
-      }
+    } else if (++watchdogFails >= 3) {
+      watchdogFails = 0;
+      const store = loadStore();
+      if (store.settings.smartFailover && (await tryFailover())) return;
+      stopVpn('ارتباط با هسته قطع شد.');
     }
   }, 15000);
 }
@@ -580,8 +634,7 @@ async function tryFailover() {
     const proxies = JSON.parse(r.body).proxies || {};
     const grp = proxies.PROXY;
     if (!grp || !Array.isArray(grp.all)) return false;
-    let best = null;
-    let bestDelay = Infinity;
+    let best = null; let bestDelay = Infinity;
     for (const name of grp.all) {
       if (name === grp.now || ['DIRECT', 'REJECT'].includes(name)) continue;
       const hist = proxies[name]?.history || [];
@@ -613,9 +666,7 @@ function buildSyncHeaders(cfg) {
     'X-App-Name': `ali-${APP_NAME}`,
     'X-User-Id': userId
   };
-  if (cfg.apiKey && cfg.apiKey.trim()) {
-    h.Authorization = `Bearer ${cfg.apiKey.trim()}`;
-  }
+  if (cfg.apiKey && cfg.apiKey.trim()) h.Authorization = `Bearer ${cfg.apiKey.trim()}`;
   return h;
 }
 
@@ -635,25 +686,10 @@ async function cloudPush(cfgInput) {
     data.push({ type: 'subscription', id: p.id, updatedAt: p.updatedAt || now, payload });
   }
   if (store.activeProfileId) {
-    data.push({
-      type: 'active_profile',
-      id: '__active_profile__',
-      updatedAt: store.timestamps.activeProfileUpdatedAt || now,
-      payload: { activeProfileId: store.activeProfileId }
-    });
+    data.push({ type: 'active_profile', id: '__active_profile__', updatedAt: store.timestamps.activeProfileUpdatedAt || now, payload: { activeProfileId: store.activeProfileId } });
   }
-  data.push({
-    type: 'core_settings',
-    id: '__core_settings__',
-    updatedAt: store.timestamps.coreUpdatedAt || now,
-    payload: store.settings
-  });
-  data.push({
-    type: 'rules',
-    id: '__rules__',
-    updatedAt: now,
-    payload: { rules: store.rules }
-  });
+  data.push({ type: 'core_settings', id: '__core_settings__', updatedAt: store.timestamps.coreUpdatedAt || now, payload: store.settings });
+  data.push({ type: 'rules', id: '__rules__', updatedAt: now, payload: { rules: store.rules } });
 
   const url = `${normalizeUrl(cfg.serverUrl)}/api/v1/${APP_NAME}?userId=${encodeURIComponent(userId)}`;
   try {
@@ -662,10 +698,7 @@ async function cloudPush(cfgInput) {
       headers: buildSyncHeaders(cfg),
       body: JSON.stringify({ app: APP_NAME, userId, updatedAt: now, data })
     });
-    if (!res.ok) {
-      const txt = await res.text();
-      return { ok: false, message: `HTTP ${res.status}: ${txt.slice(0, 120)}` };
-    }
+    if (!res.ok) return { ok: false, message: `HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
     store.cloudSync = { ...cfg, serverUrl: normalizeUrl(cfg.serverUrl), userId, lastSyncAt: now };
     saveStore(store);
     return { ok: true, message: `آپلود انجام شد (${data.length} آیتم).`, cloudSync: store.cloudSync };
@@ -681,10 +714,7 @@ async function cloudPull(cfgInput) {
   const url = `${normalizeUrl(cfg.serverUrl)}/api/v1/${APP_NAME}?userId=${encodeURIComponent(userId)}`;
   try {
     const res = await fetch(url, { method: 'GET', headers: buildSyncHeaders(cfg) });
-    if (!res.ok) {
-      const txt = await res.text();
-      return { ok: false, message: `HTTP ${res.status}: ${txt.slice(0, 120)}` };
-    }
+    if (!res.ok) return { ok: false, message: `HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
     const json = await res.json();
     const arr = Array.isArray(json[APP_NAME]) ? json[APP_NAME] : (Array.isArray(json.data) ? json.data : []);
     const byId = new Map(store.profiles.map((p) => [p.id, p]));
@@ -740,23 +770,20 @@ function updateTrayMenu() {
   const menu = Menu.buildFromTemplate([
     { label: `Ali VPN (${runtime.connected ? 'متصل' : 'آفلاین'})`, enabled: false },
     { type: 'separator' },
-    {
-      label: runtime.connected ? 'قطع اتصال' : 'اتصال',
-      click: () => { runtime.connected ? stopVpn() : startVpn(); }
-    },
+    { label: runtime.connected ? 'قطع اتصال' : 'اتصال', click: () => { runtime.connected ? stopVpn() : startVpn(); } },
     { label: 'نمایش پنجره', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
     { type: 'separator' },
-    { label: 'خروج', click: () => { stopVpn(); app.isQuitting = true; app.quit(); } }
+    { label: 'خروج', click: () => { stopVpn(); pacServer.stop(); subScheduler.stop(); app.isQuitting = true; app.quit(); } }
   ]);
   tray.setContextMenu(menu);
 }
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1020,
-    height: 700,
-    minWidth: 820,
-    minHeight: 580,
+    width: 1080,
+    height: 740,
+    minWidth: 860,
+    minHeight: 600,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     webPreferences: {
@@ -767,19 +794,15 @@ function createWindow() {
   });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.on('close', (e) => {
-    if (!app.isQuitting) {
-      e.preventDefault();
-      mainWindow.hide();
-    }
+    if (!app.isQuitting) { e.preventDefault(); mainWindow.hide(); }
   });
-
   tray = new Tray(nativeImage.createEmpty());
   tray.setToolTip('Ali VPN');
   tray.on('double-click', () => mainWindow?.show());
   updateTrayMenu();
 }
 
-// ---------- IPC Handlers ----------
+// ---------- Core IPC ----------
 ipcMain.handle('vpn:bootstrap', () => ({ store: loadStore(), runtime: { ...runtime, logs: undefined } }));
 ipcMain.handle('vpn:saveSettings', (_e, next) => {
   const store = loadStore();
@@ -807,66 +830,53 @@ ipcMain.handle('vpn:getProxies', async () => {
   return { ok: false, proxies: {} };
 });
 ipcMain.handle('vpn:selectProxy', async (_e, { group, name }) => {
-  const g = encodeURIComponent(group || 'PROXY');
-  const r = await mihomoApi('PUT', `/proxies/${g}`, { name }, 4000);
+  const r = await mihomoApi('PUT', `/proxies/${encodeURIComponent(group || 'PROXY')}`, { name }, 4000);
   return { ok: r.status >= 200 && r.status < 300 };
 });
-ipcMain.handle('vpn:testPing', async (_e, name) => {
-  const enc = encodeURIComponent(name);
-  const r = await mihomoApi('GET', `/proxies/${enc}/delay?timeout=4500&url=http://www.gstatic.com/generate_204`, null, 6000);
-  if (r.status >= 200 && r.status < 300) {
-    try { return { delay: JSON.parse(r.body).delay || -1 }; } catch {}
-  }
-  return { delay: -1 };
-});
+ipcMain.handle('vpn:testPing', async (_e, name) => ({ delay: await benchmark.pingOnce(name) }));
 ipcMain.handle('vpn:fetchIp', async () => {
   try {
     const res = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(7000) });
     const j = await res.json();
     return { ok: true, ip: j.ip || '', country: j.country || '', countryCode: j.country_code || '', city: j.city || '', isp: j.connection?.isp || '' };
-  } catch (e) {
-    return { ok: false, error: e.message };
-  }
+  } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('vpn:addSubUrl', async (_e, { name, url }) => {
   try {
     const res = await fetch(url, { headers: { 'User-Agent': 'clash.meta mihomo' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = normalizeToYaml(await res.text());
-    if (!/proxies\s*:/i.test(body)) throw new Error('محتوای لینک معتبر نیست.');
+    const health = YamlHealthChecker.validate(body);
+    if (!health.ok) throw new Error(health.issues[0]?.message || 'محتوای لینک معتبر نیست.');
+    const userInfo = SubUserInfoParser.parse(res.headers.get('subscription-userinfo') || '');
     const id = crypto.randomUUID().slice(0, 8);
     fs.writeFileSync(path.join(profilesDir(), `${id}.yaml`), body, 'utf8');
     const store = loadStore();
-    const profile = {
+    store.profiles.push({
       id,
       name: (name || '').trim() || new URL(url).hostname,
       url,
       sourceType: 'URL',
-      nodeCount: countYamlProxies(body),
+      nodeCount: health.nodeCount,
+      userInfo,
       updatedAt: Date.now()
-    };
-    store.profiles.push(profile);
+    });
     store.activeProfileId = id;
     store.timestamps.activeProfileUpdatedAt = Date.now();
     saveStore(store);
     return { ok: true, store };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
+  } catch (err) { return { ok: false, error: err.message }; }
 });
 ipcMain.handle('vpn:importDirect', (_e, { name, rawConfig }) => {
   const yaml = normalizeToYaml(rawConfig);
-  if (!/proxies\s*:/i.test(yaml)) return { ok: false, error: 'فرمت کانفیگ یا URI معتبر نیست.' };
+  const health = YamlHealthChecker.validate(yaml);
+  if (!health.ok) return { ok: false, error: health.issues[0]?.message || 'فرمت کانفیگ معتبر نیست.' };
   const id = crypto.randomUUID().slice(0, 8);
   fs.writeFileSync(path.join(profilesDir(), `${id}.yaml`), yaml, 'utf8');
   const store = loadStore();
   store.profiles.push({
-    id,
-    name: (name || '').trim() || 'Direct Config',
-    url: String(rawConfig).slice(0, 300),
-    sourceType: 'DIRECT_CONFIG',
-    nodeCount: countYamlProxies(yaml),
-    updatedAt: Date.now()
+    id, name: (name || '').trim() || 'Direct Config', url: String(rawConfig).slice(0, 300),
+    sourceType: 'DIRECT_CONFIG', nodeCount: health.nodeCount, updatedAt: Date.now()
   });
   store.activeProfileId = id;
   store.timestamps.activeProfileUpdatedAt = Date.now();
@@ -898,21 +908,13 @@ ipcMain.handle('vpn:runDiagnostics', async () => {
   const tcpCheck = (label, port) => new Promise((resolve) => {
     const start = Date.now();
     const sock = net.connect({ host: '127.0.0.1', port, timeout: 2000 }, () => {
-      sock.destroy();
-      resolve({ name: label, ok: true, detail: `OPEN (${Date.now() - start}ms)` });
+      sock.destroy(); resolve({ name: label, ok: true, detail: `OPEN (${Date.now() - start}ms)` });
     });
     sock.on('error', (e) => resolve({ name: label, ok: false, detail: e.message }));
     sock.on('timeout', () => { sock.destroy(); resolve({ name: label, ok: false, detail: 'TIMEOUT' }); });
   });
-  const dnsCheck = async () => {
-    const start = Date.now();
-    try {
-      const a = await dns.lookup('www.gstatic.com');
-      return { name: 'DNS (www.gstatic.com)', ok: true, detail: `${a.address} (${Date.now() - start}ms)` };
-    } catch (e) {
-      return { name: 'DNS (www.gstatic.com)', ok: false, detail: e.message };
-    }
-  };
+  const dnsCheck = async () => DnsLeakGuard.testDomainResolution('www.gstatic.com')
+    .then((r) => ({ name: `DNS (${r.domain})`, ok: r.ok, detail: r.ok ? `${r.addresses[0]} (${r.latencyMs}ms)` : r.error }));
   return [
     await tcpCheck(`Local Proxy (${MIXED_PORT})`, MIXED_PORT),
     await tcpCheck(`Mihomo Controller (${CONTROLLER_PORT})`, CONTROLLER_PORT),
@@ -935,14 +937,11 @@ ipcMain.handle('vpn:importBackup', (_e, jsonStr) => {
     const parsed = JSON.parse(jsonStr);
     if (!parsed.store) throw new Error('ساختار بکاپ نامعتبر است.');
     saveStore(parsed.store);
-    const yamls = parsed.yamls || {};
-    for (const [id, content] of Object.entries(yamls)) {
+    for (const [id, content] of Object.entries(parsed.yamls || {})) {
       fs.writeFileSync(path.join(profilesDir(), `${id}.yaml`), String(content), 'utf8');
     }
     return { ok: true, store: loadStore() };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
+  } catch (err) { return { ok: false, error: err.message }; }
 });
 ipcMain.handle('vpn:saveCloudConfig', (_e, cfg) => {
   const store = loadStore();
@@ -953,12 +952,129 @@ ipcMain.handle('vpn:saveCloudConfig', (_e, cfg) => {
 ipcMain.handle('vpn:cloudPush', (_e, cfg) => cloudPush(cfg));
 ipcMain.handle('vpn:cloudPull', (_e, cfg) => cloudPull(cfg));
 
+// ---------- Pro Modules IPC ----------
+ipcMain.handle('pro:pacStart', () => pacServer.start());
+ipcMain.handle('pro:pacStop', () => { pacServer.stop(); return { ok: true }; });
+ipcMain.handle('pro:pacStatus', () => ({ running: Boolean(pacServer.server), url: pacServer.getUrl() }));
+ipcMain.handle('pro:trafficSnapshot', () => trafficMonitor.snapshot());
+ipcMain.handle('pro:closeConn', (_e, id) => trafficMonitor.closeConnection(id));
+ipcMain.handle('pro:closeAllConns', () => trafficMonitor.closeAllConnections());
+ipcMain.handle('pro:benchmark', async (_e, opts) => {
+  const r = await mihomoApi('GET', '/proxies', null, 4000);
+  if (r.status < 200 || r.status >= 300) return { ok: false, error: 'ابتدا VPN را متصل کنید.' };
+  const grp = JSON.parse(r.body).proxies?.PROXY;
+  if (!grp?.all) return { ok: false, error: 'گروه PROXY پیدا نشد.' };
+  const nodes = grp.all.filter((n) => !['DIRECT', 'REJECT'].includes(n));
+  return { ok: true, ...(await benchmark.runBenchmark(nodes, opts || {})) };
+});
+ipcMain.handle('pro:encryptBackup', (_e, password) => {
+  const store = loadStore();
+  const yamls = {};
+  for (const p of store.profiles) {
+    const f = path.join(profilesDir(), `${p.id}.yaml`);
+    if (fs.existsSync(f)) yamls[p.id] = fs.readFileSync(f, 'utf8');
+  }
+  return SecurityVault.encryptBackup(JSON.stringify({ backupVersion: 1, store, yamls }), password);
+});
+ipcMain.handle('pro:decryptBackup', (_e, { vaultJson, password }) => {
+  try {
+    const plain = SecurityVault.decryptBackup(vaultJson, password);
+    const parsed = JSON.parse(plain);
+    saveStore(parsed.store);
+    for (const [id, content] of Object.entries(parsed.yamls || {})) {
+      fs.writeFileSync(path.join(profilesDir(), `${id}.yaml`), String(content), 'utf8');
+    }
+    return { ok: true, store: loadStore() };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('pro:securityAudit', () => SecurityVault.runSecurityAudit(loadStore().settings));
+ipcMain.handle('pro:tunStatus', async () => ({
+  admin: await tunManager.isWindowsAdmin(),
+  wintun: tunManager.checkWintunExists()
+}));
+ipcMain.handle('pro:dnsCheck', async () => ({
+  systemDns: await DnsLeakGuard.getSystemDnsServers(),
+  test: await DnsLeakGuard.testDomainResolution('www.cloudflare.com')
+}));
+ipcMain.handle('pro:listProcesses', () => SplitProcessRouter.listRunningProcesses());
+ipcMain.handle('pro:saveProcessRules', (_e, entries) => {
+  const store = loadStore();
+  store.processRules = Array.isArray(entries) ? entries : [];
+  saveStore(store);
+  return store;
+});
+ipcMain.handle('pro:geoStatus', () => geoUpdater.getLocalStatus());
+ipcMain.handle('pro:geoUpdateAll', () => geoUpdater.updateAll());
+ipcMain.handle('pro:lanEndpoints', () => LanShareInfo.getEndpoints(MIXED_PORT));
+ipcMain.handle('pro:usageProjection', () => UsageProjector.analyze(loadStore().dailyTraffic));
+ipcMain.handle('pro:validateYaml', (_e, yaml) => YamlHealthChecker.validate(yaml));
+ipcMain.handle('pro:getPresets', () => ModePresets.list());
+ipcMain.handle('pro:applyPreset', (_e, id) => {
+  const preset = ModePresets.get(id);
+  if (!preset) return { ok: false };
+  const store = loadStore();
+  store.settings = { ...store.settings, ...preset };
+  if (preset.mode) runtime.mode = preset.mode;
+  saveStore(store);
+  emitState();
+  return { ok: true, store };
+});
+ipcMain.handle('pro:saveHosts', (_e, entries) => {
+  const store = loadStore();
+  store.hostsEntries = Array.isArray(entries) ? entries : [];
+  saveStore(store);
+  return store;
+});
+ipcMain.handle('pro:wifiSsid', () => WifiProfileDetector.getCurrentSsid());
+ipcMain.handle('pro:analyzeLogs', () => LogAnalyzer.analyze(runtime.logs.join('\n')));
+ipcMain.handle('pro:sleepStart', (_e, mins) => sleepTimer.start(mins));
+ipcMain.handle('pro:sleepCancel', () => { sleepTimer.cancel(); return sleepTimer.getStatus(); });
+ipcMain.handle('pro:sleepStatus', () => sleepTimer.getStatus());
+ipcMain.handle('pro:detectClipboard', (_e, raw) => ClipboardDetector.detect(raw));
+ipcMain.handle('pro:toggleFav', (_e, id) => {
+  const added = favMeta.toggleFavorite(id);
+  const store = loadStore();
+  store.serverMeta = favMeta.exportState();
+  saveStore(store);
+  return { added, serverMeta: store.serverMeta };
+});
+ipcMain.handle('pro:setNote', (_e, { id, note }) => {
+  favMeta.setNote(id, note);
+  const store = loadStore();
+  store.serverMeta = favMeta.exportState();
+  saveStore(store);
+  return store.serverMeta;
+});
+ipcMain.handle('pro:speedTest', () => SpeedTestRunner.runDownloadTest({ proxyPort: MIXED_PORT }));
+ipcMain.handle('pro:checkPorts', () => ProxyPortScanner.checkCorePorts([MIXED_PORT, CONTROLLER_PORT, PAC_PORT]));
+ipcMain.handle('pro:template', (_e, mode) => ConfigTemplateGenerator.generate(mode));
+ipcMain.handle('pro:sessions', () => sessionStore.getSummary());
+ipcMain.handle('pro:firewallAllow', () => {
+  const bin = findMihomoBinary();
+  if (!bin) return { ok: false, error: 'mihomo.exe پیدا نشد.' };
+  return WindowsFirewallHelper.addAllowRule(bin);
+});
+ipcMain.handle('pro:sysInfo', () => SystemInfoReporter.collect());
+
 app.whenReady().then(() => {
+  const store = loadStore();
+  favMeta = new FavoritesAndNotes(store.serverMeta);
+  sessionStore = new SessionHistoryStore(store.sessions);
+  subScheduler.start(() => loadStore().profiles);
   createWindow();
+
+  const deepLink = process.argv.find((a) => a.startsWith('alivpn://'));
+  if (deepLink) {
+    const parsed = UrlSchemeHandler.parse(deepLink);
+    if (parsed.valid) addLog(`[DeepLink] ${parsed.action} ${parsed.url}`);
+  }
+
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
 app.on('before-quit', () => {
   app.isQuitting = true;
   stopVpn();
+  pacServer.stop();
+  subScheduler.stop();
 });
