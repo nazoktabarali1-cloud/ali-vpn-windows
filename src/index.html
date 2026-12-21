@@ -1,253 +1,930 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="amoled">
 <head>
   <meta charset="UTF-8" />
-  <title>Ali VPN</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ali VPN — Desktop</title>
   <style>
     :root {
       --bg: #000000;
-      --surface: rgba(255, 255, 255, 0.045);
-      --border: rgba(255, 255, 255, 0.11);
+      --bg-glow: rgba(34, 211, 238, 0.10);
+      --surface: rgba(255, 255, 255, 0.042);
+      --surface-strong: rgba(255, 255, 255, 0.075);
+      --surface-input: rgba(8, 12, 22, 0.85);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
       --text: #f1f5f9;
-      --muted: #94a3b8;
+      --muted: #8b9bb4;
       --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
       --ok: #10b981;
-      --err: #ef4444;
+      --ok-soft: rgba(16, 185, 129, 0.16);
       --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --err: #ef4444;
+      --err-soft: rgba(239, 68, 68, 0.15);
+      --up: #3b82f6;
+      --radius: 16px;
+      --radius-sm: 11px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    * { box-sizing: border-box; }
+
+    [data-theme="dark"] {
+      --bg: #070d1b;
+      --surface: rgba(17, 25, 46, 0.62);
+      --surface-strong: rgba(27, 39, 68, 0.72);
+      --surface-input: rgba(7, 13, 27, 0.88);
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-glow: rgba(37, 99, 235, 0.08);
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-strong: rgba(255, 255, 255, 0.94);
+      --surface-input: #ffffff;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --muted: #64748b;
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    input, textarea, pre, .selectable { user-select: text; }
+
     body {
-      margin: 0; font-family: "Segoe UI", Tahoma, sans-serif;
-      background: var(--bg); color: var(--text);
-      display: grid; grid-template-columns: 210px 1fr; height: 100vh; overflow: hidden;
+      margin: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", Tahoma, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 0%, var(--bg-glow), transparent 42%),
+        radial-gradient(circle at 92% 100%, rgba(16, 185, 129, 0.06), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 232px 1fr;
     }
+
+    /* ---------- Scrollbar ---------- */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
+    /* ---------- Sidebar ---------- */
     aside {
       border-inline-end: 1px solid var(--border);
-      padding: 16px 12px; display: flex; flex-direction: column; gap: 6px;
       background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(18px);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    .brand { font-size: 16px; font-weight: 800; padding: 6px 8px 14px; color: var(--accent); direction: ltr; text-align: center; }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 8px 16px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; direction: ltr; text-align: start; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.6px;
+      padding: 10px 10px 4px;
+      text-transform: uppercase;
+    }
+
     .nav-btn {
-      background: transparent; border: 1px solid transparent; color: var(--muted);
-      padding: 10px 12px; border-radius: 12px; cursor: pointer; font-family: inherit;
-      font-weight: 600; font-size: 13px; text-align: start; transition: 0.15s;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: start;
     }
-    .nav-btn.active, .nav-btn:hover {
-      background: var(--surface); border-color: var(--border); color: var(--text);
+
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.85; }
+    .nav-btn:hover { background: var(--surface); color: var(--text); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+      color: var(--accent);
     }
-    main { padding: 18px 22px; overflow-y: auto; }
-    .page { display: none; }
+    .nav-btn.active svg { opacity: 1; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.wait { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .dot.err { background: var(--err); }
+
+    /* ---------- Main Shell ---------- */
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      height: 60px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    [data-theme="light"] header { background: rgba(255, 255, 255, 0.65); }
+
+    .hdr-title { font-size: 16px; font-weight: 700; }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .icon-btn:hover { background: var(--surface-strong); border-color: var(--border-strong); }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    /* ---------- Content Pages ---------- */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 26px;
+    }
+
+    .page { display: none; animation: fadeUp 0.18s ease; }
     .page.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 16px; margin-bottom: 14px; backdrop-filter: blur(12px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
     }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .hero { text-align: center; padding: 26px 16px; }
-    .power-btn {
-      width: 146px; height: 146px; border-radius: 50%; margin: 12px auto;
-      border: 2px solid var(--border); background: rgba(255,255,255,0.04);
-      color: var(--text); font-size: 15px; font-weight: 800; cursor: pointer;
-      transition: 0.2s; font-family: inherit;
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .power-btn.connected { border-color: var(--ok); background: rgba(16,185,129,0.16); color: var(--ok); box-shadow: 0 0 36px rgba(16,185,129,0.28); }
-    .btn {
-      border: 1px solid rgba(34,211,238,0.4); background: rgba(34,211,238,0.14);
-      color: var(--accent); border-radius: 11px; padding: 8px 14px; cursor: pointer;
-      font-family: inherit; font-weight: 600; font-size: 12px;
-    }
-    .btn-ok { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.14); color: var(--ok); }
-    .btn-err { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.14); color: var(--err); }
-    input, textarea, select {
-      width: 100%; background: #05080f; color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
-      font-family: inherit; font-size: 12px; outline: none; margin-bottom: 8px;
-    }
-    .ltr { direction: ltr; font-family: Consolas, monospace; }
+
+    .card-title { font-size: 13.5px; font-weight: 700; }
     .muted { color: var(--muted); font-size: 12px; }
-    .stat-val { font-size: 17px; font-weight: 800; direction: ltr; margin-top: 4px; }
-    .item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.03);
-      border: 1px solid var(--border); margin-bottom: 8px;
+    .ltr { direction: ltr; unicode-bidi: isolate; font-family: "Cascadia Mono", Consolas, monospace; }
+
+    .grid-dash {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 14px;
+      align-items: start;
     }
-    .item.active { border-color: var(--ok); background: rgba(16,185,129,0.1); }
-    pre {
-      background: #05080f; border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; max-height: 360px; overflow: auto; direction: ltr; font-size: 11px;
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .wrap { flex-wrap: wrap; }
+
+    /* ---------- Hero Connect Orb ---------- */
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 28px 20px 24px;
     }
+
+    .orb-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: grid;
+      place-items: center;
+      margin: 10px 0 14px;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      pointer-events: none;
+    }
+
+    .orb-wrap.connected .orb-ring {
+      border-color: rgba(16, 185, 129, 0.45);
+      animation: pulseRing 2.2s ease-out infinite;
+    }
+
+    .orb-wrap.connecting .orb-ring {
+      border-color: transparent;
+      border-top-color: var(--warn);
+      border-right-color: var(--warn);
+      animation: spinRing 1s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.86); opacity: 0.9; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .power-btn {
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      color: var(--accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 13px;
+      transition: transform 0.16s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .power-btn:hover { transform: scale(1.03); }
+    .power-btn:active { transform: scale(0.95); }
+    .power-btn svg { width: 42px; height: 42px; }
+
+    .power-btn.connected {
+      background: linear-gradient(145deg, #10b981, #059669);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 0 42px rgba(16, 185, 129, 0.40);
+    }
+
+    .power-btn.connecting {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .timer-text {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-top: 2px;
+    }
+
+    /* ---------- Stats & Chart ---------- */
+    .stat-card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    canvas#speedChart {
+      width: 100%;
+      height: 116px;
+      display: block;
+    }
+
+    /* ---------- Controls ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+    .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { background: var(--surface-strong); }
+    .btn-ok { background: var(--ok-soft); border-color: rgba(16, 185, 129, 0.42); color: var(--ok); }
+    .btn-err { background: var(--err-soft); border-color: rgba(239, 68, 68, 0.42); color: var(--err); }
+    .btn-sm { padding: 6px 11px; font-size: 11px; }
+
+    input[type="text"], input[type="url"], input[type="password"], textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+    /* ---------- Server & List Items ---------- */
+    .server-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+    }
+
+    .server-card {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.032);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: 0.16s;
+    }
+
+    .server-card:hover { background: var(--surface-strong); border-color: var(--border-strong); }
+    .server-card.active {
+      background: var(--ok-soft);
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .server-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.err { background: var(--err-soft); color: var(--err); }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.032);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .list-item.active { border-color: rgba(16, 185, 129, 0.55); background: var(--ok-soft); }
+
+    /* ---------- Toggle Switch ---------- */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.028);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+
+    .switch-row input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+
+    /* ---------- Accent Swatches ---------- */
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+    /* ---------- Logs Console ---------- */
+    pre.console {
+      margin: 0;
+      padding: 14px;
+      border-radius: 13px;
+      background: #04070d;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.6;
+      max-height: 360px;
+      overflow: auto;
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ---------- Toast ---------- */
     #toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: #0a0f1c; border: 1px solid var(--accent); padding: 9px 16px;
-      border-radius: 12px; font-size: 12px; opacity: 0; transition: 0.2s; pointer-events: none;
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(10, 15, 28, 0.96);
+      color: #f1f5f9;
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+      box-shadow: var(--shadow);
+      z-index: 99;
     }
-    #toast.show { opacity: 1; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 900px) {
+      .grid-dash, .grid-2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
+  <!-- Sidebar -->
   <aside>
-    <div class="brand">Ali VPN · Desktop</div>
-    <button class="nav-btn active" onclick="go('dash', this)">داشبورد</button>
-    <button class="nav-btn" onclick="go('servers', this)">سرورها</button>
-    <button class="nav-btn" onclick="go('subs', this)">اشتراک‌ها</button>
-    <button class="nav-btn" onclick="go('tools', this)">ابزارها و قوانین</button>
-    <button class="nav-btn" onclick="go('sync', this)">Cloud Sync</button>
-    <button class="nav-btn" onclick="go('settings', this)">تنظیمات و لاگ</button>
+    <div class="brand-box">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Ali VPN</div>
+        <div class="brand-sub" data-i18n="coreSub">هسته Mihomo · دسکتاپ</div>
+      </div>
+    </div>
+
+    <div class="nav-label" data-i18n="secMain">اصلی</div>
+    <button class="nav-btn active" data-page="dash" onclick="go('dash', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+      <span data-i18n="navDash">داشبورد</span>
+    </button>
+    <button class="nav-btn" data-page="servers" onclick="go('servers', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><circle cx="6" cy="6.5" r="1"/><circle cx="6" cy="17.5" r="1"/></svg>
+      <span data-i18n="navServers">سرورها</span>
+    </button>
+    <button class="nav-btn" data-page="subs" onclick="go('subs', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span data-i18n="navSubs">اشتراک‌ها</span>
+    </button>
+
+    <div class="nav-label" data-i18n="secSystem">ابزارها و سیستم</div>
+    <button class="nav-btn" data-page="tools" onclick="go('tools', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span data-i18n="navTools">قوانین و ابزارها</span>
+    </button>
+    <button class="nav-btn" data-page="sync" onclick="go('sync', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+      <span>Cloud Sync</span>
+    </button>
+    <button class="nav-btn" data-page="settings" onclick="go('settings', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span data-i18n="navSettings">تنظیمات</span>
+    </button>
+    <button class="nav-btn" data-page="logs" onclick="go('logs', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      <span data-i18n="navLogs">لاگ هسته</span>
+    </button>
+
+    <div class="sidebar-footer">
+      <div class="mini-row">
+        <span class="muted" data-i18n="lblProxyPort">پورت محلی</span>
+        <span class="ltr" style="font-size:11px;font-weight:700">127.0.0.1:7890</span>
+      </div>
+      <div class="mini-row">
+        <span class="muted" data-i18n="lblActiveProf">پروفایل فعال</span>
+        <span id="sideProfileName" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">—</span>
+      </div>
+    </div>
   </aside>
 
-  <main>
-    <!-- Dashboard -->
-    <section id="p-dash" class="page active">
-      <div class="card hero">
-        <div class="muted" id="lblStatus">آفلاین</div>
-        <button class="power-btn" id="btnPower" onclick="toggleConn()">اتصال</button>
-        <div class="muted ltr" id="lblTimer">00:00:00</div>
-        <div class="row" style="justify-content:center;margin-top:12px">
-          <button class="btn" onclick="setMode('rule')">RULE</button>
-          <button class="btn" onclick="setMode('global')">GLOBAL</button>
-          <button class="btn" onclick="setMode('direct')">DIRECT</button>
+  <!-- Main Workspace -->
+  <div class="shell">
+    <header>
+      <div class="hdr-title" id="pageTitle">داشبورد</div>
+      <div class="hdr-actions">
+        <div class="mode-switch" title="Routing Mode">
+          <button class="mode-btn active" data-mode="rule" onclick="setMode('rule')">RULE</button>
+          <button class="mode-btn" data-mode="global" onclick="setMode('global')">GLOBAL</button>
+          <button class="mode-btn" data-mode="direct" onclick="setMode('direct')">DIRECT</button>
         </div>
+        <div class="status-pill">
+          <span class="dot" id="hdrDot"></span>
+          <span id="hdrStatus">آفلاین</span>
+        </div>
+        <button class="icon-btn" onclick="cycleTheme()" title="Theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn" onclick="toggleLang()" title="Language">
+          <span style="font-size:11px;font-weight:800" id="langBadge">EN</span>
+        </button>
       </div>
-      <div class="grid-2">
-        <div class="card">
-          <div class="muted">سرعت دانلود / کل</div>
-          <div class="stat-val" id="downVal">0 B/s</div>
-          <div class="muted ltr" id="downTot">Total: 0 B</div>
-        </div>
-        <div class="card">
-          <div class="muted">سرعت آپلود / کل</div>
-          <div class="stat-val" id="upVal">0 B/s</div>
-          <div class="muted ltr" id="upTot">Total: 0 B</div>
-        </div>
-      </div>
-      <div class="card row" style="justify-content:space-between">
-        <div>
-          <div class="muted">آی‌پی عمومی</div>
-          <div class="stat-val" id="ipVal">---.---.---.---</div>
-          <div class="muted" id="ipGeo"></div>
-        </div>
-        <button class="btn" onclick="refreshIp()">بروزرسانی IP</button>
-      </div>
-    </section>
+    </header>
 
-    <!-- Servers -->
-    <section id="p-servers" class="page">
-      <div class="card row" style="justify-content:space-between">
-        <strong>سرورهای فعال</strong>
-        <button class="btn btn-ok" onclick="loadProxies()">بروزرسانی لیست</button>
-      </div>
-      <div id="serversList"></div>
-    </section>
+    <main>
+      <!-- DASHBOARD -->
+      <section id="p-dash" class="page active">
+        <div class="grid-dash">
+          <div class="card hero-card">
+            <div class="status-pill" style="margin-bottom:4px">
+              <span class="dot" id="heroDot"></span>
+              <span id="lblStatus">آفلاین</span>
+            </div>
 
-    <!-- Subscriptions -->
-    <section id="p-subs" class="page">
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px">افزودن لینک اشتراک</div>
-        <input id="subName" placeholder="نام (اختیاری)" />
-        <input id="subUrl" class="ltr" placeholder="https://..." />
-        <button class="btn" onclick="addSub()">دریافت و ذخیره</button>
-      </div>
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px">وارد کردن کانفیگ مستقیم (URI / YAML)</div>
-        <input id="dirName" placeholder="نام کانفیگ" />
-        <textarea id="dirRaw" rows="3" class="ltr" placeholder="vless://... / vmess://... / Clash YAML"></textarea>
-        <button class="btn btn-ok" onclick="addDirect()">افزودن کانفیگ</button>
-      </div>
-      <div id="subsList"></div>
-    </section>
+            <div class="orb-wrap" id="orbWrap">
+              <div class="orb-ring"></div>
+              <button class="power-btn" id="btnPower" onclick="toggleConn()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M12 2v10"></path>
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                </svg>
+                <span id="powerLabel">اتصال</span>
+              </button>
+            </div>
 
-    <!-- Tools & Rules -->
-    <section id="p-tools" class="page">
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px">قوانین سفارشی مسیریابی</div>
-        <div class="row">
-          <select id="ruleType" style="width:180px">
-            <option>DOMAIN-SUFFIX</option>
-            <option>DOMAIN-KEYWORD</option>
-            <option>DOMAIN</option>
-            <option>IP-CIDR</option>
-          </select>
-          <input id="rulePat" class="ltr" placeholder="ir یا 192.168.1.0/24" />
-          <select id="ruleAct" style="width:130px">
-            <option>DIRECT</option>
-            <option>PROXY</option>
-            <option>REJECT</option>
-          </select>
-          <button class="btn" onclick="addRule()">افزودن</button>
-        </div>
-        <div id="rulesList" style="margin-top:10px"></div>
-      </div>
-      <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px">
-          <strong>عیب‌یابی شبکه</strong>
-          <button class="btn" onclick="runDiag()">اجرای تست</button>
-        </div>
-        <div id="diagBox" class="muted ltr"></div>
-      </div>
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px">پشتیبان‌گیری محلی (JSON)</div>
-        <div class="row">
-          <button class="btn" onclick="exportBak()">کپی بکاپ در کلیپ‌بورد</button>
-          <button class="btn btn-ok" onclick="importBak()">بازیابی از کلیپ‌بورد</button>
-        </div>
-      </div>
-    </section>
+            <div class="timer-text ltr" id="lblTimer">00:00:00</div>
+            <div class="muted" id="heroHint" style="margin-top:6px" data-i18n="tapConnect">برای برقراری اتصال امن کلیک کنید</div>
+          </div>
 
-    <!-- Cloud Sync -->
-    <section id="p-sync" class="page">
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:10px">همگام‌سازی ابری مرکزی (Render + PostgreSQL)</div>
-        <input id="syncUrl" class="ltr" placeholder="https://ali-office.onrender.com" />
-        <input id="syncUser" class="ltr" placeholder="ali" />
-        <input id="syncKey" class="ltr" type="password" placeholder="API Key (اختیاری)" />
-        <div class="muted" id="syncLast" style="margin-bottom:10px">آخرین همگام‌سازی: --</div>
-        <div class="row">
-          <button class="btn" onclick="doPush()">آپلود (Push)</button>
-          <button class="btn btn-ok" onclick="doPull()">دریافت (Pull)</button>
-          <button class="btn" onclick="saveSync()">ذخیره</button>
-        </div>
-        <div class="muted" id="syncMsg" style="margin-top:10px"></div>
-      </div>
-    </section>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card" style="margin-bottom:0">
+              <div class="card-head">
+                <span class="card-title" data-i18n="ipTitle">آی‌پی عمومی و موقعیت</span>
+                <button class="btn btn-sm" onclick="refreshIp()" data-i18n="btnRefresh">بروزرسانی</button>
+              </div>
+              <div class="stat-val ltr" id="ipVal">---.---.---.---</div>
+              <div class="muted" id="ipGeo" style="margin-top:4px">—</div>
+            </div>
 
-    <!-- Settings & Logs -->
-    <section id="p-settings" class="page">
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:10px">تنظیمات هسته و سیستم</div>
-        <div class="grid-2">
-          <label class="row"><input type="checkbox" id="sSysProxy" style="width:auto" /> System Proxy ویندوز</label>
-          <label class="row"><input type="checkbox" id="sAutoStart" style="width:auto" /> اجرا با شروع ویندوز</label>
-          <label class="row"><input type="checkbox" id="sAllowLan" style="width:auto" /> Allow LAN</label>
-          <label class="row"><input type="checkbox" id="sFailover" style="width:auto" /> Smart Failover</label>
-        </div>
-        <input id="sDns" class="ltr" style="margin-top:8px" placeholder="https://1.1.1.1/dns-query" />
-        <div class="row">
-          <button class="btn" onclick="saveSets()">ذخیره تنظیمات</button>
-          <button class="btn" onclick="toggleLang()">فارسی / English</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px">
-          <strong>لاگ زنده هسته</strong>
-          <div class="row">
-            <button class="btn" onclick="refreshLogs()">بروزرسانی</button>
-            <button class="btn btn-err" onclick="clearLogs()">پاک کردن</button>
+            <div class="card" style="margin-bottom:0">
+              <div class="grid-2">
+                <div class="stat-card">
+                  <div class="stat-label">
+                    <span class="dot" style="background:var(--ok)"></span>
+                    <span data-i18n="lblDown">دانلود</span>
+                  </div>
+                  <div class="stat-val ltr" id="downVal">0 B/s</div>
+                  <div class="stat-sub ltr" id="downTot">Total: 0 B</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">
+                    <span class="dot" style="background:var(--up)"></span>
+                    <span data-i18n="lblUp">آپلود</span>
+                  </div>
+                  <div class="stat-val ltr" id="upVal">0 B/s</div>
+                  <div class="stat-sub ltr" id="upTot">Total: 0 B</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0">
+              <div class="card-head" style="margin-bottom:6px">
+                <span class="card-title" data-i18n="chartTitle">نمودار سرعت لحظه‌ای</span>
+                <span class="muted ltr" id="peakLabel">Peak: 64 KB/s</span>
+              </div>
+              <canvas id="speedChart"></canvas>
+            </div>
           </div>
         </div>
-        <pre id="logsBox"></pre>
-      </div>
-    </section>
-  </main>
+      </section>
+
+      <!-- SERVERS -->
+      <section id="p-servers" class="page">
+        <div class="card">
+          <div class="row wrap" style="justify-content:space-between">
+            <div style="flex:1;min-width:220px">
+              <input type="text" id="serverSearch" placeholder="جستجوی نام سرور..." oninput="renderServers()" />
+            </div>
+            <div class="row">
+              <button class="btn btn-ghost btn-sm" onclick="sortServersByPing = !sortServersByPing; renderServers()" data-i18n="btnSortPing">مرتب‌سازی پینگ</button>
+              <button class="btn btn-ok btn-sm" onclick="loadProxies()" data-i18n="btnRefreshList">بروزرسانی لیست</button>
+            </div>
+          </div>
+        </div>
+        <div class="server-grid" id="serversList"></div>
+      </section>
+
+      <!-- SUBSCRIPTIONS -->
+      <section id="p-subs" class="page">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" data-i18n="addSubTitle">افزودن لینک اشتراک</span>
+            </div>
+            <div class="field">
+              <label data-i18n="lblNameOpt">نام دلخواه (اختیاری)</label>
+              <input id="subName" type="text" placeholder="مثلاً اشتراک اصلی" />
+            </div>
+            <div class="field">
+              <label>Subscription URL</label>
+              <input id="subUrl" type="url" class="ltr" placeholder="https://example.com/sub" />
+            </div>
+            <button class="btn" onclick="addSub()" data-i18n="btnFetchSub">دریافت و ذخیره</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" data-i18n="addDirectTitle">وارد کردن کانفیگ مستقیم (URI / YAML)</span>
+            </div>
+            <div class="field">
+              <label data-i18n="lblCfgName">نام کانفیگ</label>
+              <input id="dirName" type="text" placeholder="مثلاً سرور شخصی" />
+            </div>
+            <div class="field">
+              <label>VLESS / VMess / Trojan / SS / Clash YAML</label>
+              <textarea id="dirRaw" rows="3" class="ltr" placeholder="vless://... or proxies:"></textarea>
+            </div>
+            <button class="btn btn-ok" onclick="addDirect()" data-i18n="btnImportCfg">افزودن کانفیگ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" data-i18n="savedSubsTitle">پروفایل‌های ذخیره‌شده</span>
+          </div>
+          <div id="subsList"></div>
+        </div>
+      </section>
+
+      <!-- TOOLS & RULES -->
+      <section id="p-tools" class="page">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" data-i18n="rulesTitle">قوانین سفارشی مسیریابی</span>
+          </div>
+          <div class="row wrap">
+            <select id="ruleType" style="width:180px">
+              <option>DOMAIN-SUFFIX</option>
+              <option>DOMAIN-KEYWORD</option>
+              <option>DOMAIN</option>
+              <option>IP-CIDR</option>
+            </select>
+            <input id="rulePat" type="text" class="ltr" style="flex:1;min-width:180px" placeholder="ir / 192.168.1.0/24" />
+            <select id="ruleAct" style="width:130px">
+              <option>DIRECT</option>
+              <option>PROXY</option>
+              <option>REJECT</option>
+            </select>
+            <button class="btn" onclick="addRule()" data-i18n="btnAdd">افزودن</button>
+          </div>
+          <div id="rulesList" style="margin-top:12px"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" data-i18n="diagTitle">تست عیب‌یابی شبکه</span>
+              <button class="btn btn-sm" onclick="runDiag()" data-i18n="btnRunDiag">اجرای تست</button>
+            </div>
+            <div id="diagBox" class="ltr muted">برای شروع روی دکمه اجرای تست کلیک کنید.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" data-i18n="backupTitle">پشتیبان‌گیری محلی (JSON)</span>
+            </div>
+            <div class="muted" style="margin-bottom:12px" data-i18n="backupDesc">تمام اشتراک‌ها، فایل‌های YAML و تنظیمات را از طریق کلیپ‌بورد جابه‌جا کنید.</div>
+            <div class="row wrap">
+              <button class="btn" onclick="exportBak()" data-i18n="btnExportBak">کپی بکاپ</button>
+              <button class="btn btn-ok" onclick="importBak()" data-i18n="btnImportBak">بازیابی از کلیپ‌بورد</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLOUD SYNC -->
+      <section id="p-sync" class="page">
+        <div class="card" style="max-width:620px">
+          <div class="card-head">
+            <span class="card-title">Cloud Sync — Render + PostgreSQL</span>
+            <span class="badge" id="syncLast">آخرین همگام‌سازی: —</span>
+          </div>
+          <div class="field">
+            <label>Server Base URL</label>
+            <input id="syncUrl" type="url" class="ltr" placeholder="https://ali-office.onrender.com" />
+          </div>
+          <div class="field">
+            <label>User ID</label>
+            <input id="syncUser" type="text" class="ltr" placeholder="ali" />
+          </div>
+          <div class="field">
+            <label>API Key (Optional)</label>
+            <input id="syncKey" type="password" class="ltr" placeholder="Bearer token" />
+          </div>
+          <div class="row wrap" style="margin-top:6px">
+            <button class="btn" onclick="doPush()">آپلود (Push)</button>
+            <button class="btn btn-ok" onclick="doPull()">دریافت (Pull)</button>
+            <button class="btn btn-ghost" onclick="saveSync()">ذخیره تنظیمات</button>
+          </div>
+          <div class="muted" id="syncMsg" style="margin-top:12px"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="p-settings" class="page">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><span class="card-title" data-i18n="appearanceTitle">ظاهر و رنگ تاکیدی</span></div>
+            <div class="field">
+              <label data-i18n="lblThemeMode">حالت تم</label>
+              <div class="row wrap">
+                <button class="btn btn-ghost btn-sm" onclick="setTheme('amoled')">AMOLED Black</button>
+                <button class="btn btn-ghost btn-sm" onclick="setTheme('dark')">Dark</button>
+                <button class="btn btn-ghost btn-sm" onclick="setTheme('light')">Light</button>
+              </div>
+            </div>
+            <div class="field" style="margin-top:12px">
+              <label data-i18n="lblAccent">رنگ اصلی</label>
+              <div class="swatches" id="swatchBox"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title" data-i18n="coreSetsTitle">تنظیمات هسته و ویندوز</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label class="switch-row"><span data-i18n="lblSysProxy">تنظیم خودکار System Proxy ویندوز</span><input type="checkbox" id="sSysProxy" /></label>
+              <label class="switch-row"><span data-i18n="lblAutoStart">اجرای خودکار با شروع ویندوز</span><input type="checkbox" id="sAutoStart" /></label>
+              <label class="switch-row"><span data-i18n="lblAllowLan">اشتراک‌گذاری در شبکه محلی (Allow LAN)</span><input type="checkbox" id="sAllowLan" /></label>
+              <label class="switch-row"><span data-i18n="lblFailover">تغییر خودکار سرور هنگام قطع (Smart Failover)</span><input type="checkbox" id="sFailover" /></label>
+            </div>
+            <div class="field" style="margin-top:12px">
+              <label>Primary DNS (DoH / DoT)</label>
+              <input id="sDns" type="text" class="ltr" placeholder="https://1.1.1.1/dns-query" />
+            </div>
+            <button class="btn" onclick="saveSets()" data-i18n="btnSaveSets">ذخیره تنظیمات</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOGS -->
+      <section id="p-logs" class="page">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" data-i18n="logsTitle">لاگ زنده هسته Mihomo</span>
+            <div class="row">
+              <button class="btn btn-sm" onclick="refreshLogs()" data-i18n="btnRefresh">بروزرسانی</button>
+              <button class="btn btn-ghost btn-sm" onclick="copyLogs()" data-i18n="btnCopy">کپی</button>
+              <button class="btn btn-err btn-sm" onclick="clearLogs()" data-i18n="btnClear">پاک کردن</button>
+            </div>
+          </div>
+          <pre class="console" id="logsBox">هنوز لاگی ثبت نشده است.</pre>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <div id="toast"></div>
 
   <script>
+    const ACCENTS = ['#22d3ee', '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#f43f5e'];
+    const THEMES = ['amoled', 'dark', 'light'];
+    const PAGE_TITLES = {
+      fa: { dash: 'داشبورد', servers: 'سرورها', subs: 'اشتراک‌ها', tools: 'قوانین و ابزارها', sync: 'Cloud Sync', settings: 'تنظیمات', logs: 'لاگ هسته' },
+      en: { dash: 'Dashboard', servers: 'Servers', subs: 'Subscriptions', tools: 'Rules & Tools', sync: 'Cloud Sync', settings: 'Settings', logs: 'Core Logs' }
+    };
+
     let store = {};
     let state = {};
-    let timer = null;
+    let proxiesData = { now: '', all: [], map: {} };
+    let sortServersByPing = false;
+    let downHist = new Array(28).fill(0);
+    let upHist = new Array(28).fill(0);
+    let currentPage = 'dash';
 
     const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const fmtBytes = (b) => {
       b = Number(b || 0);
       if (b <= 0) return '0 B';
@@ -255,50 +932,168 @@
       let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; }
       return `${b.toFixed(i >= 2 ? 1 : 0)} ${u[i]}`;
     };
-    const toast = (m) => {
-      const t = $('toast'); t.textContent = m; t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2500);
-    };
+
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function setTheme(mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+      localStorage.setItem('alivpn_theme', mode);
+      drawChart();
+    }
+
+    function cycleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'amoled';
+      const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+      setTheme(next);
+    }
+
+    function setAccent(hex) {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', hex + '24');
+      localStorage.setItem('alivpn_accent', hex);
+      document.querySelectorAll('.swatch').forEach((el) => el.classList.toggle('active', el.dataset.color === hex));
+    }
+
+    function toggleLang() {
+      const isFa = document.documentElement.lang === 'fa';
+      const next = isFa ? 'en' : 'fa';
+      document.documentElement.lang = next;
+      document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
+      $('langBadge').textContent = next === 'fa' ? 'EN' : 'FA';
+      $('pageTitle').textContent = PAGE_TITLES[next][currentPage];
+    }
+
     function go(name, btn) {
+      currentPage = name;
       document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
       $('p-' + name).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
+      const lang = document.documentElement.lang === 'en' ? 'en' : 'fa';
+      $('pageTitle').textContent = PAGE_TITLES[lang][name];
       if (name === 'servers') loadProxies();
-      if (name === 'settings') refreshLogs();
+      if (name === 'logs') refreshLogs();
     }
+
     function renderState(s) {
       state = s || state;
-      $('lblStatus').textContent = state.lastError || state.statusText || 'آفلاین';
-      const btn = $('btnPower');
-      btn.className = 'power-btn' + (state.connected ? ' connected' : '');
-      btn.textContent = state.connected ? 'قطع' : (state.connecting ? '...' : 'اتصال');
+      const dotCls = state.connected ? 'dot ok' : (state.connecting ? 'dot wait' : (state.lastError ? 'dot err' : 'dot'));
+      const statusTxt = state.lastError || state.statusText || (state.connected ? 'متصل' : 'آفلاین');
+
+      $('hdrDot').className = dotCls;
+      $('heroDot').className = dotCls;
+      $('hdrStatus').textContent = state.connected ? 'آنلاین' : (state.connecting ? 'اتصال...' : 'آفلاین');
+      $('lblStatus').textContent = statusTxt;
+
+      $('orbWrap').className = 'orb-wrap' + (state.connected ? ' connected' : (state.connecting ? ' connecting' : ''));
+      $('btnPower').className = 'power-btn' + (state.connected ? ' connected' : (state.connecting ? ' connecting' : ''));
+      $('powerLabel').textContent = state.connected ? 'قطع اتصال' : (state.connecting ? 'در حال اتصال' : 'اتصال');
+      $('heroHint').textContent = state.connected ? 'تونل امن فعال است · برای قطع کلیک کنید' : 'برای برقراری اتصال امن کلیک کنید';
+
       $('downVal').textContent = fmtBytes(state.downSpeed) + '/s';
       $('upVal').textContent = fmtBytes(state.upSpeed) + '/s';
       $('downTot').textContent = 'Total: ' + fmtBytes(state.downTotal);
       $('upTot').textContent = 'Total: ' + fmtBytes(state.upTotal);
+
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === (state.mode || 'rule'));
+      });
+
+      if (state.connected) {
+        downHist.push(Number(state.downSpeed || 0));
+        upHist.push(Number(state.upSpeed || 0));
+        if (downHist.length > 28) downHist.shift();
+        if (upHist.length > 28) upHist.shift();
+      } else {
+        downHist.fill(0);
+        upHist.fill(0);
+      }
+      drawChart();
     }
+
+    function drawChart() {
+      const canvas = $('speedChart');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 360;
+      const h = canvas.clientHeight || 116;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const peak = Math.max(64 * 1024, ...downHist, ...upHist);
+      $('peakLabel').textContent = `Peak: ${fmtBytes(peak)}/s`;
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) {
+        const y = (h / 4) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const drawSeries = (arr, strokeColor, fillColor) => {
+        const step = w / Math.max(1, arr.length - 1);
+        ctx.beginPath();
+        arr.forEach((v, idx) => {
+          const x = idx * step;
+          const y = h - 6 - (Math.min(v, peak) / peak) * (h - 14);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+      };
+
+      drawSeries(upHist, '#3b82f6', 'rgba(59,130,246,0.14)');
+      drawSeries(downHist, '#10b981', 'rgba(16,185,129,0.20)');
+    }
+
     function renderStore() {
       const profiles = store.profiles || [];
+      const activeProf = profiles.find((p) => p.id === store.activeProfileId);
+      $('sideProfileName').textContent = activeProf ? activeProf.name : '—';
+
       $('subsList').innerHTML = profiles.map((p) => `
-        <div class="item ${p.id === store.activeProfileId ? 'active' : ''}">
-          <div><strong>${p.name}</strong><div class="muted">${p.nodeCount || 0} نود</div></div>
-          <div class="row">
-            <button class="btn" onclick="selectProf('${p.id}')">انتخاب</button>
-            <button class="btn btn-err" onclick="delProf('${p.id}')">حذف</button>
+        <div class="list-item ${p.id === store.activeProfileId ? 'active' : ''}">
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:13px">${p.id === store.activeProfileId ? '● ' : ''}${esc(p.name)}</div>
+            <div class="muted">${p.nodeCount || 0} نود · ${esc(p.sourceType || 'URL')}</div>
           </div>
-        </div>`).join('') || '<div class="muted">هنوز اشتراکی اضافه نشده.</div>';
+          <div class="row">
+            <button class="btn btn-sm" onclick="selectProf('${esc(p.id)}')">انتخاب</button>
+            <button class="btn btn-err btn-sm" onclick="delProf('${esc(p.id)}')">حذف</button>
+          </div>
+        </div>
+      `).join('') || '<div class="muted">هنوز اشتراکی اضافه نشده است.</div>';
 
       const rules = store.rules || [];
       $('rulesList').innerHTML = rules.map((r, i) => `
-        <div class="item"><span class="ltr">${r.matchType},${r.pattern},${r.action}</span>
-        <button class="btn btn-err" onclick="delRule(${i})">حذف</button></div>`).join('');
+        <div class="list-item">
+          <span class="ltr" style="font-size:12px">${esc(r.matchType)},${esc(r.pattern)},${esc(r.action)}</span>
+          <button class="btn btn-err btn-sm" onclick="delRule(${i})">حذف</button>
+        </div>
+      `).join('') || '<div class="muted">قانون سفارشی ثبت نشده است.</div>';
 
       const s = store.settings || {};
-      $('sSysProxy').checked = !!s.systemProxy;
-      $('sAutoStart').checked = !!s.autoStart;
-      $('sAllowLan').checked = !!s.allowLan;
-      $('sFailover').checked = !!s.smartFailover;
+      $('sSysProxy').checked = Boolean(s.systemProxy);
+      $('sAutoStart').checked = Boolean(s.autoStart);
+      $('sAllowLan').checked = Boolean(s.allowLan);
+      $('sFailover').checked = Boolean(s.smartFailover);
       $('sDns').value = s.primaryDns || '';
 
       const c = store.cloudSync || {};
@@ -308,11 +1103,51 @@
       $('syncLast').textContent = 'آخرین همگام‌سازی: ' + (c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'هنوز انجام نشده');
     }
 
+    function renderServers() {
+      const box = $('serversList');
+      if (!proxiesData.all.length) {
+        box.innerHTML = '<div class="card muted">برای مشاهده و انتخاب سرورها، ابتدا VPN را متصل کنید.</div>';
+        return;
+      }
+      const q = ($('serverSearch').value || '').trim().toLowerCase();
+      let items = proxiesData.all
+        .filter((name) => !q || name.toLowerCase().includes(q))
+        .map((name) => {
+          const obj = proxiesData.map[name] || {};
+          const hist = obj.history || [];
+          const delay = hist.length ? Number(hist[hist.length - 1].delay || -1) : -1;
+          return { name, type: obj.type || '', delay };
+        });
+
+      if (sortServersByPing) {
+        items.sort((a, b) => (a.delay > 0 ? a.delay : 99999) - (b.delay > 0 ? b.delay : 99999));
+      }
+
+      box.innerHTML = items.map((s) => {
+        const active = proxiesData.now === s.name;
+        const pingCls = s.delay > 0 && s.delay < 350 ? 'ok' : (s.delay === 0 || s.delay < 0 ? 'err' : '');
+        const pingTxt = s.delay > 0 ? `${s.delay} ms` : (s.delay === 0 ? 'Timeout' : '-- ms');
+        const safeName = s.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <div class="server-card ${active ? 'active' : ''}" onclick="pickProxy('${safeName}')">
+            <div class="row" style="justify-content:space-between">
+              <div class="server-name">${active ? '✓ ' : ''}${esc(s.name)}</div>
+              <span class="badge ${pingCls} ltr">${pingTxt}</span>
+            </div>
+            <div class="row" style="justify-content:space-between">
+              <span class="badge">${esc(s.type || 'NODE')}</span>
+              <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); pingOne('${safeName}')">تست پینگ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function toggleConn() {
       if (state.connected || state.connecting) await window.vpnApi.disconnect();
       else {
         const r = await window.vpnApi.connect();
-        if (!r.ok) toast(r.error || 'خطا');
+        if (!r.ok) toast(r.error || 'خطا در اتصال');
         else { refreshIp(); loadProxies(); }
       }
     }
@@ -323,38 +1158,38 @@
     async function refreshIp() {
       $('ipVal').textContent = '...';
       const r = await window.vpnApi.fetchIp();
-      if (r.ok) { $('ipVal').textContent = r.ip; $('ipGeo').textContent = `${r.country} ${r.city} · ${r.isp}`; }
-      else $('ipVal').textContent = r.error || 'Error';
+      if (r.ok) { $('ipVal').textContent = r.ip; $('ipGeo').textContent = [r.country, r.city, r.isp].filter(Boolean).join(' · '); }
+      else { $('ipVal').textContent = r.error || 'Error'; $('ipGeo').textContent = ''; }
     }
     async function loadProxies() {
       const r = await window.vpnApi.getProxies();
       const grp = r.proxies?.PROXY;
-      if (!r.ok || !grp?.all) { $('serversList').innerHTML = '<div class="muted">برای مشاهده سرورها ابتدا متصل شوید.</div>'; return; }
-      $('serversList').innerHTML = grp.all.map((n) => `
-        <div class="item ${grp.now === n ? 'active' : ''}">
-          <span>${n}</span>
-          <div class="row">
-            <button class="btn" onclick="pingOne('${n.replace(/'/g, "\\'")}')">پینگ</button>
-            <button class="btn btn-ok" onclick="pickProxy('${n.replace(/'/g, "\\'")}')">انتخاب</button>
-          </div>
-        </div>`).join('');
+      proxiesData = (r.ok && grp?.all) ? { now: grp.now || '', all: grp.all, map: r.proxies } : { now: '', all: [], map: {} };
+      renderServers();
     }
-    async function pickProxy(n) { await window.vpnApi.selectProxy('PROXY', n); toast(`انتخاب شد: ${n}`); loadProxies(); }
-    async function pingOne(n) { const r = await window.vpnApi.testPing(n); toast(r.delay > 0 ? `${n}: ${r.delay} ms` : 'Timeout'); }
+    async function pickProxy(n) { await window.vpnApi.selectProxy('PROXY', n); toast(`سرور فعال: ${n}`); loadProxies(); }
+    async function pingOne(n) {
+      const r = await window.vpnApi.testPing(n);
+      if (proxiesData.map[n]) proxiesData.map[n].history = [{ delay: r.delay }];
+      renderServers();
+      toast(r.delay > 0 ? `${n}: ${r.delay} ms` : `${n}: Timeout`);
+    }
     async function addSub() {
       const r = await window.vpnApi.addSubUrl({ name: $('subName').value, url: $('subUrl').value });
-      if (r.ok) { store = r.store; renderStore(); toast('اشتراک اضافه شد.'); } else toast(r.error);
+      if (r.ok) { store = r.store; $('subName').value = ''; $('subUrl').value = ''; renderStore(); toast('اشتراک اضافه شد.'); }
+      else toast(r.error);
     }
     async function addDirect() {
       const r = await window.vpnApi.importDirect({ name: $('dirName').value, rawConfig: $('dirRaw').value });
-      if (r.ok) { store = r.store; renderStore(); toast('کانفیگ اضافه شد.'); } else toast(r.error);
+      if (r.ok) { store = r.store; $('dirName').value = ''; $('dirRaw').value = ''; renderStore(); toast('کانفیگ اضافه شد.'); }
+      else toast(r.error);
     }
-    async function selectProf(id) { store = await window.vpnApi.selectProfile(id); renderStore(); }
-    async function delProf(id) { store = await window.vpnApi.deleteProfile(id); renderStore(); }
+    async function selectProf(id) { store = await window.vpnApi.selectProfile(id); renderStore(); toast('پروفایل انتخاب شد.'); }
+    async function delProf(id) { store = await window.vpnApi.deleteProfile(id); renderStore(); toast('پروفایل حذف شد.'); }
     async function addRule() {
       const pat = $('rulePat').value.trim(); if (!pat) return;
       const next = [...(store.rules || []), { matchType: $('ruleType').value, pattern: pat, action: $('ruleAct').value, enabled: true }];
-      store = await window.vpnApi.saveRules(next); $('rulePat').value = ''; renderStore();
+      store = await window.vpnApi.saveRules(next); $('rulePat').value = ''; renderStore(); toast('قانون اضافه شد.');
     }
     async function delRule(i) {
       const next = (store.rules || []).filter((_, idx) => idx !== i);
@@ -362,11 +1197,12 @@
     }
     async function runDiag() {
       const res = await window.vpnApi.runDiagnostics();
-      $('diagBox').innerHTML = res.map((s) => `<div style="color:${s.ok ? '#10b981' : '#ef4444'}">${s.ok ? '✓' : '✕'} ${s.name}: ${s.detail}</div>`).join('');
+      $('diagBox').innerHTML = res.map((s) => `<div style="margin:4px 0;color:${s.ok ? '#10b981' : '#ef4444'}">${s.ok ? '✓' : '✕'} ${esc(s.name)}: ${esc(s.detail)}</div>`).join('');
     }
     async function exportBak() {
       const json = await window.vpnApi.exportBackup();
-      await navigator.clipboard.writeText(json); toast('بکاپ کپی شد.');
+      await navigator.clipboard.writeText(json);
+      toast('بکاپ JSON کپی شد.');
     }
     async function importBak() {
       const txt = await navigator.clipboard.readText();
@@ -374,7 +1210,7 @@
       if (r.ok) { store = r.store; renderStore(); toast('بازیابی انجام شد.'); } else toast(r.error);
     }
     const syncCfg = () => ({ serverUrl: $('syncUrl').value, userId: $('syncUser').value, apiKey: $('syncKey').value });
-    async function saveSync() { store.cloudSync = await window.vpnApi.saveCloudConfig(syncCfg()); renderStore(); toast('ذخیره شد.'); }
+    async function saveSync() { store.cloudSync = await window.vpnApi.saveCloudConfig(syncCfg()); renderStore(); toast('تنظیمات Cloud Sync ذخیره شد.'); }
     async function doPush() {
       $('syncMsg').textContent = 'در حال آپلود...';
       const r = await window.vpnApi.cloudPush(syncCfg());
@@ -397,25 +1233,27 @@
       });
       toast('تنظیمات ذخیره شد.');
     }
-    function toggleLang() {
-      const rtl = document.documentElement.dir === 'rtl';
-      document.documentElement.dir = rtl ? 'ltr' : 'rtl';
-      document.documentElement.lang = rtl ? 'en' : 'fa';
-    }
-    async function refreshLogs() { $('logsBox').textContent = await window.vpnApi.getLogs(); }
+    async function refreshLogs() { $('logsBox').textContent = (await window.vpnApi.getLogs()) || 'هنوز لاگی ثبت نشده است.'; }
+    async function copyLogs() { await navigator.clipboard.writeText($('logsBox').textContent); toast('لاگ کپی شد.'); }
     async function clearLogs() { await window.vpnApi.clearLogs(); refreshLogs(); }
 
     (async () => {
+      $('swatchBox').innerHTML = ACCENTS.map((c) => `<div class="swatch" data-color="${c}" style="background:${c}" onclick="setAccent('${c}')"></div>`).join('');
+      setTheme(localStorage.getItem('alivpn_theme') || 'amoled');
+      setAccent(localStorage.getItem('alivpn_accent') || '#22d3ee');
+
       const boot = await window.vpnApi.getBootstrap();
       store = boot.store || {};
       renderStore();
       renderState(boot.runtime || {});
       window.vpnApi.onState(renderState);
-      timer = setInterval(() => {
+
+      setInterval(() => {
         if (!state.connected || !state.connectedSince) { $('lblTimer').textContent = '00:00:00'; return; }
         const sec = Math.max(0, Math.floor((Date.now() - state.connectedSince) / 1000));
-        $('lblTimer').textContent = [Math.floor(sec/3600), Math.floor((sec%3600)/60), sec%60].map((v)=>String(v).padStart(2,'0')).join(':');
+        $('lblTimer').textContent = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map((v) => String(v).padStart(2, '0')).join(':');
       }, 1000);
+      window.addEventListener('resize', drawChart);
     })();
   </script>
 </body>
