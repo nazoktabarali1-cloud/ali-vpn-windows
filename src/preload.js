@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('vpnApi', {
   saveSettings: (settings) => ipcRenderer.invoke('vpn:saveSettings', settings),
   connect: () => ipcRenderer.invoke('vpn:connect'),
   disconnect: () => ipcRenderer.invoke('vpn:disconnect'),
+  autoSelectBest: () => ipcRenderer.invoke('vpn:autoBest'),
   setRoutingMode: (mode) => ipcRenderer.invoke('vpn:setMode', mode),
   getProxies: () => ipcRenderer.invoke('vpn:getProxies'),
   selectProxy: (group, name) => ipcRenderer.invoke('vpn:selectProxy', { group, name }),
