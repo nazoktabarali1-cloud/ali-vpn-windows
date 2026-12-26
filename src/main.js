@@ -1,9 +1,8 @@
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
-const dns = require('dns').promises;
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 
@@ -37,9 +36,10 @@ const {
 const MIXED_PORT = 7890;
 const CONTROLLER_PORT = 9090;
 const PAC_PORT = 7892;
-const DEFAULT_CLOUD_URL = 'https://ali-office.onrender.com';
+const DEFAULT_CLOUD_URL = 'https://ali-vpn-sync-server.onrender.com';
 const DEFAULT_USER_ID = 'ali';
 const APP_NAME = 'vpn';
+const GLOBAL_HOTKEY = 'CommandOrControl+Alt+V';
 
 let mainWindow = null;
 let tray = null;
@@ -61,6 +61,7 @@ let runtime = {
   upTotal: 0,
   connectedSince: 0,
   mode: 'rule',
+  hotkey: GLOBAL_HOTKEY,
   logs: []
 };
 
@@ -161,7 +162,8 @@ function emitState() {
       downTotal: runtime.downTotal,
       upTotal: runtime.upTotal,
       connectedSince: runtime.connectedSince,
-      mode: runtime.mode
+      mode: runtime.mode,
+      hotkey: runtime.hotkey
     });
   }
   updateTrayMenu();
@@ -438,19 +440,14 @@ function buildFinalConfig(rawYaml, store, secret) {
 
   let merged = `${header}\n${outLines.join('\n').trim()}\n`;
 
-  // تزریق تنظیمات TUN
   merged = tunManager.injectTunConfig(merged, {
     enable: Boolean(s.tunEnabled),
     stack: s.tunStack || 'mixed'
   });
 
-  // تزریق Hosts سفارشی
   merged = HostsOverrideManager.injectIntoYaml(merged, store.hostsEntries || []);
-
-  // تزریق قوانین پروسه (Split Tunneling ویندوز)
   merged = SplitProcessRouter.injectProcessRules(merged, store.processRules || []);
 
-  // تزریق قوانین سفارشی دامنه/IP
   const activeRules = (store.rules || []).filter((r) => r.enabled !== false && r.pattern);
   if (activeRules.length > 0) {
     const linesToInject = activeRules.map((r) => {
@@ -651,6 +648,22 @@ async function tryFailover() {
   return false;
 }
 
+async function autoSelectBestServer() {
+  if (!runtime.connected) return { ok: false, error: 'ابتدا VPN را متصل کنید.' };
+  const r = await mihomoApi('GET', '/proxies', null, 4000);
+  if (r.status < 200 || r.status >= 300) return { ok: false, error: 'دریافت لیست سرورها ناموفق بود.' };
+  const grp = JSON.parse(r.body).proxies?.PROXY;
+  if (!grp?.all?.length) return { ok: false, error: 'گروه PROXY پیدا نشد.' };
+  const nodes = grp.all.filter((n) => !['DIRECT', 'REJECT'].includes(n));
+  if (!nodes.length) return { ok: false, error: 'سروری برای تست وجود ندارد.' };
+  const bench = await benchmark.runBenchmark(nodes, { rounds: 2, concurrency: 6 });
+  if (!bench.best) return { ok: false, error: 'هیچ سرور سالمی پاسخ نداد.', bench };
+  const put = await mihomoApi('PUT', '/proxies/PROXY', { name: bench.best.name }, 3500);
+  if (put.status < 200 || put.status >= 300) return { ok: false, error: 'تغییر سرور ناموفق بود.' };
+  addLog(`[AutoBest] Selected ${bench.best.name} (${bench.best.avgMs}ms, score ${bench.best.score})`);
+  return { ok: true, selected: bench.best, healthy: bench.healthy, total: bench.total };
+}
+
 // ---------- Cloud Sync ----------
 function normalizeUrl(raw) {
   const t = String(raw || '').trim().replace(/\/+$/, '');
@@ -771,6 +784,7 @@ function updateTrayMenu() {
     { label: `Ali VPN (${runtime.connected ? 'متصل' : 'آفلاین'})`, enabled: false },
     { type: 'separator' },
     { label: runtime.connected ? 'قطع اتصال' : 'اتصال', click: () => { runtime.connected ? stopVpn() : startVpn(); } },
+    { label: 'بهترین سرور خودکار', enabled: runtime.connected, click: () => { autoSelectBestServer(); } },
     { label: 'نمایش پنجره', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
     { type: 'separator' },
     { label: 'خروج', click: () => { stopVpn(); pacServer.stop(); subScheduler.stop(); app.isQuitting = true; app.quit(); } }
@@ -780,8 +794,8 @@ function updateTrayMenu() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1080,
-    height: 740,
+    width: 1120,
+    height: 760,
     minWidth: 860,
     minHeight: 600,
     backgroundColor: '#000000',
@@ -814,6 +828,7 @@ ipcMain.handle('vpn:saveSettings', (_e, next) => {
 });
 ipcMain.handle('vpn:connect', () => startVpn());
 ipcMain.handle('vpn:disconnect', () => { stopVpn(); return { ok: true }; });
+ipcMain.handle('vpn:autoBest', () => autoSelectBestServer());
 ipcMain.handle('vpn:setMode', async (_e, mode) => {
   runtime.mode = ['rule', 'global', 'direct'].includes(mode) ? mode : 'rule';
   if (!runtime.connected) return { ok: true, mode: runtime.mode };
@@ -1063,6 +1078,14 @@ app.whenReady().then(() => {
   subScheduler.start(() => loadStore().profiles);
   createWindow();
 
+  try {
+    globalShortcut.register(GLOBAL_HOTKEY, () => {
+      if (runtime.connected || runtime.connecting) stopVpn();
+      else startVpn();
+    });
+    addLog(`[Hotkey] Registered ${GLOBAL_HOTKEY}`);
+  } catch {}
+
   const deepLink = process.argv.find((a) => a.startsWith('alivpn://'));
   if (deepLink) {
     const parsed = UrlSchemeHandler.parse(deepLink);
@@ -1070,6 +1093,10 @@ app.whenReady().then(() => {
   }
 
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
 });
 
 app.on('before-quit', () => {
