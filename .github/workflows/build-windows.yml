@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -27,6 +30,16 @@ jobs:
             Write-Warning "WARNING: resources/mihomo.exe is missing (app will build, but core needs it at runtime)."
           }
 
+      - name: Read app version from package.json
+        id: pkg
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw \vert{} ConvertFrom-Json$ver = "v$($pkg.version)"
+          $tag = "$ver-build.$($env:GITHUB_RUN_NUMBER)"
+          "version=$ver" \vert{} Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" \vert{} Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Release tag: $tag"
+
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -45,17 +58,17 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
           npm run build 2>&1 | Tee-Object -FilePath build.log
-          $code = $LASTEXITCODE
+          $code =$LASTEXITCODE
           if ($code -ne 0) {
-            "### ❌ Error in: Build Windows EXE (exit $code)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "### ❌ Error in: Build Windows EXE (exit $code)" \vert{} Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             Get-Content build.log -Tail 60 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             exit $code
           }
-          "### ✅ Build Succeeded" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "### ✅ Build Succeeded (${{ steps.pkg.outputs.tag }})" \vert{} Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Get-ChildItem -Path dist -Filter *.exe | ForEach-Object {
-            "- **$($_.Name)** ($([math]::Round($_.Length / 1MB, 1)) MB)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- **$($_.Name)** ($([math]::Round($_.Length / 1MB, 1)) MB)" \vert{} Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           }
 
       - name: Upload Artifacts
@@ -65,3 +78,20 @@ jobs:
           path: |
             dist/*.exe
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.pkg.outputs.tag }}
+          name: Ali VPN Windows ${{ steps.pkg.outputs.version }} (Build #${{ github.run_number }})
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+          body: |
+            ## Ali VPN Desktop (Windows) — ${{ steps.pkg.outputs.version }}
+            - **NSIS Installer** & **Portable EXE** (x64)
+            - هسته **Mihomo** + پشتیبانی از Pro Suite (Auto Best, Live Connections, DNS Leak Guard, AES-256 Vault, Split Tunneling, Sleep Timer, Cloud Sync)
+            - میانبر سراسری: `Ctrl + Alt + V`
+          files: |
+            dist/*.exe
