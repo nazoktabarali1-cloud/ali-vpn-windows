@@ -66,13 +66,11 @@
       grid-template-columns: 232px 1fr;
     }
 
-    /* ---------- Scrollbar ---------- */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
 
-    /* ---------- Sidebar ---------- */
     aside {
       border-inline-end: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.02);
@@ -160,13 +158,7 @@
     .dot.wait { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
     .dot.err { background: var(--err); }
 
-    /* ---------- Main Shell ---------- */
-    .shell {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-    }
+    .shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
     header {
       height: 60px;
@@ -220,10 +212,7 @@
       transition: 0.15s;
     }
 
-    .mode-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
+    .mode-btn.active { background: var(--accent-soft); color: var(--accent); }
 
     .icon-btn {
       width: 34px;
@@ -237,24 +226,14 @@
       cursor: pointer;
       transition: 0.15s;
     }
-
     .icon-btn:hover { background: var(--surface-strong); border-color: var(--border-strong); }
     .icon-btn svg { width: 16px; height: 16px; }
 
-    /* ---------- Content Pages ---------- */
-    main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 22px 26px;
-    }
+    main { flex: 1; overflow-y: auto; padding: 20px 22px 26px; }
 
     .page { display: none; animation: fadeUp 0.18s ease; }
     .page.active { display: block; }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     .card {
       background: var(--surface);
@@ -266,75 +245,24 @@
       margin-bottom: 14px;
     }
 
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .card-title { font-size: 13.5px; font-weight: 700; }
     .muted { color: var(--muted); font-size: 12px; }
     .ltr { direction: ltr; unicode-bidi: isolate; font-family: "Cascadia Mono", Consolas, monospace; }
 
-    .grid-dash {
-      display: grid;
-      grid-template-columns: 1.08fr 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-
+    .grid-dash { display: grid; grid-template-columns: 1.08fr 1fr; gap: 14px; align-items: start; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .row { display: flex; align-items: center; gap: 8px; }
     .wrap { flex-wrap: wrap; }
 
-    /* ---------- Hero Connect Orb ---------- */
-    .hero-card {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding: 28px 20px 24px;
-    }
+    .hero-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 20px 22px; }
 
-    .orb-wrap {
-      position: relative;
-      width: 190px;
-      height: 190px;
-      display: grid;
-      place-items: center;
-      margin: 10px 0 14px;
-    }
-
-    .orb-ring {
-      position: absolute;
-      inset: 14px;
-      border-radius: 50%;
-      border: 2px solid color-mix(in srgb, var(--accent) 26%, transparent);
-      pointer-events: none;
-    }
-
-    .orb-wrap.connected .orb-ring {
-      border-color: rgba(16, 185, 129, 0.45);
-      animation: pulseRing 2.2s ease-out infinite;
-    }
-
-    .orb-wrap.connecting .orb-ring {
-      border-color: transparent;
-      border-top-color: var(--warn);
-      border-right-color: var(--warn);
-      animation: spinRing 1s linear infinite;
-    }
-
-    @keyframes pulseRing {
-      0% { transform: scale(0.86); opacity: 0.9; }
-      100% { transform: scale(1.18); opacity: 0; }
-    }
-
-    @keyframes spinRing {
-      to { transform: rotate(360deg); }
-    }
+    .orb-wrap { position: relative; width: 190px; height: 190px; display: grid; place-items: center; margin: 10px 0 14px; }
+    .orb-ring { position: absolute; inset: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 26%, transparent); pointer-events: none; }
+    .orb-wrap.connected .orb-ring { border-color: rgba(16, 185, 129, 0.45); animation: pulseRing 2.2s ease-out infinite; }
+    .orb-wrap.connecting .orb-ring { border-color: transparent; border-top-color: var(--warn); border-right-color: var(--warn); animation: spinRing 1s linear infinite; }
+    @keyframes pulseRing { 0% { transform: scale(0.86); opacity: 0.9; } 100% { transform: scale(1.18); opacity: 0; } }
+    @keyframes spinRing { to { transform: rotate(360deg); } }
 
     .power-btn {
       width: 136px;
@@ -354,50 +282,21 @@
       font-size: 13px;
       transition: transform 0.16s ease, box-shadow 0.25s ease, background 0.25s ease;
     }
-
     .power-btn:hover { transform: scale(1.03); }
     .power-btn:active { transform: scale(0.95); }
     .power-btn svg { width: 42px; height: 42px; }
+    .power-btn.connected { background: linear-gradient(145deg, #10b981, #059669); border-color: transparent; color: #fff; box-shadow: 0 0 42px rgba(16, 185, 129, 0.40); }
+    .power-btn.connecting { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
 
-    .power-btn.connected {
-      background: linear-gradient(145deg, #10b981, #059669);
-      border-color: transparent;
-      color: #ffffff;
-      box-shadow: 0 0 42px rgba(16, 185, 129, 0.40);
-    }
+    .timer-text { font-size: 24px; font-weight: 800; letter-spacing: 2px; margin-top: 2px; }
 
-    .power-btn.connecting {
-      background: var(--warn-soft);
-      border-color: var(--warn);
-      color: var(--warn);
-    }
-
-    .timer-text {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      margin-top: 2px;
-    }
-
-    /* ---------- Stats & Chart ---------- */
-    .stat-card {
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-    }
-
+    .stat-card { padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); }
     .stat-label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     .stat-val { font-size: 18px; font-weight: 800; margin-top: 5px; }
     .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    canvas#speedChart {
-      width: 100%;
-      height: 116px;
-      display: block;
-    }
+    canvas#speedChart { width: 100%; height: 116px; display: block; }
 
-    /* ---------- Controls ---------- */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -415,7 +314,6 @@
       transition: 0.15s;
       white-space: nowrap;
     }
-
     .btn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
     .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
     .btn-ghost:hover { background: var(--surface-strong); }
@@ -435,21 +333,12 @@
       outline: none;
       transition: border-color 0.15s;
     }
-
-    input:focus, textarea:focus, select:focus {
-      border-color: color-mix(in srgb, var(--accent) 65%, transparent);
-    }
+    input:focus, textarea:focus, select:focus { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
 
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
     .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
 
-    /* ---------- Server & List Items ---------- */
-    .server-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 10px;
-    }
-
+    .server-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
     .server-card {
       padding: 13px 14px;
       border-radius: 14px;
@@ -461,24 +350,11 @@
       cursor: pointer;
       transition: 0.16s;
     }
-
     .server-card:hover { background: var(--surface-strong); border-color: var(--border-strong); }
-    .server-card.active {
-      background: var(--ok-soft);
-      border-color: rgba(16, 185, 129, 0.55);
-    }
-
+    .server-card.active { background: var(--ok-soft); border-color: rgba(16, 185, 129, 0.55); }
     .server-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 7px;
-      font-size: 10.5px;
-      font-weight: 700;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
+
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 7px; font-size: 10.5px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
     .badge.ok { background: var(--ok-soft); color: var(--ok); }
     .badge.err { background: var(--err-soft); color: var(--err); }
 
@@ -493,10 +369,8 @@
       border: 1px solid var(--border);
       margin-bottom: 8px;
     }
-
     .list-item.active { border-color: rgba(16, 185, 129, 0.55); background: var(--ok-soft); }
 
-    /* ---------- Toggle Switch ---------- */
     .switch-row {
       display: flex;
       align-items: center;
@@ -509,23 +383,13 @@
       cursor: pointer;
       font-size: 12.5px;
     }
-
     .switch-row input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
 
-    /* ---------- Accent Swatches ---------- */
     .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
-    .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s;
-    }
+    .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; }
     .swatch:hover { transform: scale(1.1); }
     .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
 
-    /* ---------- Logs Console ---------- */
     pre.console {
       margin: 0;
       padding: 14px;
@@ -544,7 +408,6 @@
       word-break: break-word;
     }
 
-    /* ---------- Toast ---------- */
     #toast {
       position: fixed;
       bottom: 20px;
@@ -565,13 +428,10 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 900px) {
-      .grid-dash, .grid-2 { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 900px) { .grid-dash, .grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <!-- Sidebar -->
   <aside>
     <div class="brand-box">
       <div class="brand-logo">
@@ -624,13 +484,16 @@
         <span class="ltr" style="font-size:11px;font-weight:700">127.0.0.1:7890</span>
       </div>
       <div class="mini-row">
+        <span class="muted">میانبر سریع</span>
+        <span class="ltr" style="font-size:10.5px;font-weight:700">Ctrl+Alt+V</span>
+      </div>
+      <div class="mini-row">
         <span class="muted" data-i18n="lblActiveProf">پروفایل فعال</span>
         <span id="sideProfileName" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">—</span>
       </div>
     </div>
   </aside>
 
-  <!-- Main Workspace -->
   <div class="shell">
     <header>
       <div class="hdr-title" id="pageTitle">داشبورد</div>
@@ -675,14 +538,19 @@
             </div>
 
             <div class="timer-text ltr" id="lblTimer">00:00:00</div>
-            <div class="muted" id="heroHint" style="margin-top:6px" data-i18n="tapConnect">برای برقراری اتصال امن کلیک کنید</div>
+            <div class="muted" id="heroHint" style="margin-top:6px">برای برقراری اتصال امن کلیک کنید</div>
+
+            <div class="row wrap" style="margin-top:16px;justify-content:center">
+              <button class="btn btn-ok btn-sm" onclick="doAutoBest()">بهترین سرور خودکار</button>
+              <button class="btn btn-ghost btn-sm" onclick="smartImportClipboard()">ورود از کلیپ‌بورد</button>
+            </div>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="card" style="margin-bottom:0">
               <div class="card-head">
-                <span class="card-title" data-i18n="ipTitle">آی‌پی عمومی و موقعیت</span>
-                <button class="btn btn-sm" onclick="refreshIp()" data-i18n="btnRefresh">بروزرسانی</button>
+                <span class="card-title">آی‌پی عمومی و موقعیت</span>
+                <button class="btn btn-sm" onclick="refreshIp()">بروزرسانی</button>
               </div>
               <div class="stat-val ltr" id="ipVal">---.---.---.---</div>
               <div class="muted" id="ipGeo" style="margin-top:4px">—</div>
@@ -691,18 +559,12 @@
             <div class="card" style="margin-bottom:0">
               <div class="grid-2">
                 <div class="stat-card">
-                  <div class="stat-label">
-                    <span class="dot" style="background:var(--ok)"></span>
-                    <span data-i18n="lblDown">دانلود</span>
-                  </div>
+                  <div class="stat-label"><span class="dot" style="background:var(--ok)"></span><span>دانلود</span></div>
                   <div class="stat-val ltr" id="downVal">0 B/s</div>
                   <div class="stat-sub ltr" id="downTot">Total: 0 B</div>
                 </div>
                 <div class="stat-card">
-                  <div class="stat-label">
-                    <span class="dot" style="background:var(--up)"></span>
-                    <span data-i18n="lblUp">آپلود</span>
-                  </div>
+                  <div class="stat-label"><span class="dot" style="background:var(--up)"></span><span>آپلود</span></div>
                   <div class="stat-val ltr" id="upVal">0 B/s</div>
                   <div class="stat-sub ltr" id="upTot">Total: 0 B</div>
                 </div>
@@ -711,7 +573,7 @@
 
             <div class="card" style="margin-bottom:0">
               <div class="card-head" style="margin-bottom:6px">
-                <span class="card-title" data-i18n="chartTitle">نمودار سرعت لحظه‌ای</span>
+                <span class="card-title">نمودار سرعت لحظه‌ای</span>
                 <span class="muted ltr" id="peakLabel">Peak: 64 KB/s</span>
               </div>
               <canvas id="speedChart"></canvas>
@@ -727,9 +589,10 @@
             <div style="flex:1;min-width:220px">
               <input type="text" id="serverSearch" placeholder="جستجوی نام سرور..." oninput="renderServers()" />
             </div>
-            <div class="row">
-              <button class="btn btn-ghost btn-sm" onclick="sortServersByPing = !sortServersByPing; renderServers()" data-i18n="btnSortPing">مرتب‌سازی پینگ</button>
-              <button class="btn btn-ok btn-sm" onclick="loadProxies()" data-i18n="btnRefreshList">بروزرسانی لیست</button>
+            <div class="row wrap">
+              <button class="btn btn-ok btn-sm" onclick="doAutoBest()">بهترین سرور خودکار</button>
+              <button class="btn btn-ghost btn-sm" onclick="sortServersByPing = !sortServersByPing; renderServers()">مرتب‌سازی پینگ</button>
+              <button class="btn btn-sm" onclick="loadProxies()">بروزرسانی لیست</button>
             </div>
           </div>
         </div>
@@ -740,40 +603,37 @@
       <section id="p-subs" class="page">
         <div class="grid-2">
           <div class="card">
-            <div class="card-head">
-              <span class="card-title" data-i18n="addSubTitle">افزودن لینک اشتراک</span>
-            </div>
+            <div class="card-head"><span class="card-title">افزودن لینک اشتراک</span></div>
             <div class="field">
-              <label data-i18n="lblNameOpt">نام دلخواه (اختیاری)</label>
+              <label>نام دلخواه (اختیاری)</label>
               <input id="subName" type="text" placeholder="مثلاً اشتراک اصلی" />
             </div>
             <div class="field">
               <label>Subscription URL</label>
               <input id="subUrl" type="url" class="ltr" placeholder="https://example.com/sub" />
             </div>
-            <button class="btn" onclick="addSub()" data-i18n="btnFetchSub">دریافت و ذخیره</button>
+            <button class="btn" onclick="addSub()">دریافت و ذخیره</button>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <span class="card-title" data-i18n="addDirectTitle">وارد کردن کانفیگ مستقیم (URI / YAML)</span>
+              <span class="card-title">وارد کردن کانفیگ مستقیم (URI / YAML)</span>
+              <button class="btn btn-ghost btn-sm" onclick="smartImportClipboard()">از کلیپ‌بورد</button>
             </div>
             <div class="field">
-              <label data-i18n="lblCfgName">نام کانفیگ</label>
+              <label>نام کانفیگ</label>
               <input id="dirName" type="text" placeholder="مثلاً سرور شخصی" />
             </div>
             <div class="field">
               <label>VLESS / VMess / Trojan / SS / Clash YAML</label>
               <textarea id="dirRaw" rows="3" class="ltr" placeholder="vless://... or proxies:"></textarea>
             </div>
-            <button class="btn btn-ok" onclick="addDirect()" data-i18n="btnImportCfg">افزودن کانفیگ</button>
+            <button class="btn btn-ok" onclick="addDirect()">افزودن کانفیگ</button>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <span class="card-title" data-i18n="savedSubsTitle">پروفایل‌های ذخیره‌شده</span>
-          </div>
+          <div class="card-head"><span class="card-title">پروفایل‌های ذخیره‌شده</span></div>
           <div id="subsList"></div>
         </div>
       </section>
@@ -781,9 +641,16 @@
       <!-- TOOLS & RULES -->
       <section id="p-tools" class="page">
         <div class="card">
-          <div class="card-head">
-            <span class="card-title" data-i18n="rulesTitle">قوانین سفارشی مسیریابی</span>
+          <div class="card-head"><span class="card-title">پریست‌های سریع مسیریابی و DNS</span></div>
+          <div class="row wrap">
+            <button class="btn btn-ok btn-sm" onclick="applyPreset('balanced')">متعادل (Rule + DoH)</button>
+            <button class="btn btn-sm" onclick="applyPreset('global_max')">تمام‌ترافیک (Global)</button>
+            <button class="btn btn-ghost btn-sm" onclick="applyPreset('direct_only')">مستقیم (Direct)</button>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">قوانین سفارشی مسیریابی</span></div>
           <div class="row wrap">
             <select id="ruleType" style="width:180px">
               <option>DOMAIN-SUFFIX</option>
@@ -797,7 +664,7 @@
               <option>PROXY</option>
               <option>REJECT</option>
             </select>
-            <button class="btn" onclick="addRule()" data-i18n="btnAdd">افزودن</button>
+            <button class="btn" onclick="addRule()">افزودن</button>
           </div>
           <div id="rulesList" style="margin-top:12px"></div>
         </div>
@@ -805,20 +672,22 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-head">
-              <span class="card-title" data-i18n="diagTitle">تست عیب‌یابی شبکه</span>
-              <button class="btn btn-sm" onclick="runDiag()" data-i18n="btnRunDiag">اجرای تست</button>
+              <span class="card-title">تست عیب‌یابی شبکه</span>
+              <button class="btn btn-sm" onclick="runDiag()">اجرای تست</button>
             </div>
             <div id="diagBox" class="ltr muted">برای شروع روی دکمه اجرای تست کلیک کنید.</div>
           </div>
 
           <div class="card">
-            <div class="card-head">
-              <span class="card-title" data-i18n="backupTitle">پشتیبان‌گیری محلی (JSON)</span>
+            <div class="card-head"><span class="card-title">پشتیبان‌گیری (JSON و AES-256 Vault)</span></div>
+            <div class="field">
+              <input id="vaultPass" type="password" class="ltr" placeholder="رمز عبور بکاپ رمزنگاری‌شده (حداقل 4 کاراکتر)" />
             </div>
-            <div class="muted" style="margin-bottom:12px" data-i18n="backupDesc">تمام اشتراک‌ها، فایل‌های YAML و تنظیمات را از طریق کلیپ‌بورد جابه‌جا کنید.</div>
             <div class="row wrap">
-              <button class="btn" onclick="exportBak()" data-i18n="btnExportBak">کپی بکاپ</button>
-              <button class="btn btn-ok" onclick="importBak()" data-i18n="btnImportBak">بازیابی از کلیپ‌بورد</button>
+              <button class="btn btn-sm" onclick="exportBak()">کپی بکاپ JSON</button>
+              <button class="btn btn-ok btn-sm" onclick="importBak()">بازیابی JSON</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportVault()">کپی Vault رمزنگاری‌شده</button>
+              <button class="btn btn-ghost btn-sm" onclick="importVault()">بازیابی Vault</button>
             </div>
           </div>
         </div>
@@ -826,24 +695,32 @@
         <div class="card">
           <div class="card-head">
             <span class="card-title">ابزارهای حرفه‌ای (Pro Suite)</span>
-            <span class="muted" id="proHint">متصل به 4 ماژول</span>
+            <span class="muted">متصل به 4 ماژول پیشرفته</span>
           </div>
           <div class="row wrap">
+            <button class="btn btn-ok btn-sm" onclick="proAction('autobest')">انتخاب بهترین سرور</button>
+            <button class="btn btn-sm" onclick="proAction('liveconns')">اتصالات زنده</button>
+            <button class="btn btn-err btn-sm" onclick="proAction('killconns')">بستن همه اتصالات</button>
             <button class="btn btn-sm" onclick="proAction('speed')">تست سرعت</button>
+            <button class="btn btn-sm" onclick="proAction('dns')">بررسی DNS Leak</button>
             <button class="btn btn-sm" onclick="proAction('audit')">ممیزی امنیتی</button>
             <button class="btn btn-sm" onclick="proAction('bench')">بنچمارک سرورها</button>
             <button class="btn btn-sm" onclick="proAction('pac')">روشن/خاموش PAC</button>
             <button class="btn btn-sm" onclick="proAction('lan')">آدرس‌های LAN</button>
             <button class="btn btn-sm" onclick="proAction('ports')">وضعیت پورت‌ها</button>
+            <button class="btn btn-sm" onclick="proAction('procs')">لیست پروسه‌های ویندوز</button>
             <button class="btn btn-sm" onclick="proAction('tun')">وضعیت TUN/Wintun</button>
             <button class="btn btn-sm" onclick="proAction('geo')">آپدیت GeoData</button>
+            <button class="btn btn-sm" onclick="proAction('firewall')">اجازه فایروال ویندوز</button>
+            <button class="btn btn-sm" onclick="proAction('sessions')">تاریخچه نشست‌ها</button>
             <button class="btn btn-sm" onclick="proAction('usage')">پیش‌بینی مصرف</button>
+            <button class="btn btn-sm" onclick="proAction('wifi')">تشخیص Wi-Fi</button>
             <button class="btn btn-sm" onclick="proAction('log')">تحلیل لاگ</button>
             <button class="btn btn-sm" onclick="proAction('sys')">اطلاعات سیستم</button>
             <button class="btn btn-ok btn-sm" onclick="proAction('sleep30')">تایمر قطع 30 دقیقه</button>
             <button class="btn btn-err btn-sm" onclick="proAction('sleepOff')">لغو تایمر</button>
           </div>
-          <pre class="console" id="proOutput" style="margin-top:12px;max-height:220px">برای اجرای هر ابزار روی دکمه آن کلیک کنید.</pre>
+          <pre class="console" id="proOutput" style="margin-top:12px;max-height:240px">برای اجرای هر ابزار روی دکمه آن کلیک کنید.</pre>
         </div>
       </section>
 
@@ -856,7 +733,7 @@
           </div>
           <div class="field">
             <label>Server Base URL</label>
-            <input id="syncUrl" type="url" class="ltr" placeholder="https://ali-office.onrender.com" />
+            <input id="syncUrl" type="url" class="ltr" placeholder="https://ali-vpn-sync-server.onrender.com" />
           </div>
           <div class="field">
             <label>User ID</label>
@@ -879,9 +756,9 @@
       <section id="p-settings" class="page">
         <div class="grid-2">
           <div class="card">
-            <div class="card-head"><span class="card-title" data-i18n="appearanceTitle">ظاهر و رنگ تاکیدی</span></div>
+            <div class="card-head"><span class="card-title">ظاهر و رنگ تاکیدی</span></div>
             <div class="field">
-              <label data-i18n="lblThemeMode">حالت تم</label>
+              <label>حالت تم</label>
               <div class="row wrap">
                 <button class="btn btn-ghost btn-sm" onclick="setTheme('amoled')">AMOLED Black</button>
                 <button class="btn btn-ghost btn-sm" onclick="setTheme('dark')">Dark</button>
@@ -889,24 +766,25 @@
               </div>
             </div>
             <div class="field" style="margin-top:12px">
-              <label data-i18n="lblAccent">رنگ اصلی</label>
+              <label>رنگ اصلی</label>
               <div class="swatches" id="swatchBox"></div>
             </div>
           </div>
 
           <div class="card">
-            <div class="card-head"><span class="card-title" data-i18n="coreSetsTitle">تنظیمات هسته و ویندوز</span></div>
+            <div class="card-head"><span class="card-title">تنظیمات هسته و ویندوز</span></div>
             <div style="display:flex;flex-direction:column;gap:8px">
-              <label class="switch-row"><span data-i18n="lblSysProxy">تنظیم خودکار System Proxy ویندوز</span><input type="checkbox" id="sSysProxy" /></label>
-              <label class="switch-row"><span data-i18n="lblAutoStart">اجرای خودکار با شروع ویندوز</span><input type="checkbox" id="sAutoStart" /></label>
-              <label class="switch-row"><span data-i18n="lblAllowLan">اشتراک‌گذاری در شبکه محلی (Allow LAN)</span><input type="checkbox" id="sAllowLan" /></label>
-              <label class="switch-row"><span data-i18n="lblFailover">تغییر خودکار سرور هنگام قطع (Smart Failover)</span><input type="checkbox" id="sFailover" /></label>
+              <label class="switch-row"><span>تنظیم خودکار System Proxy ویندوز</span><input type="checkbox" id="sSysProxy" /></label>
+              <label class="switch-row"><span>اجرای خودکار با شروع ویندوز</span><input type="checkbox" id="sAutoStart" /></label>
+              <label class="switch-row"><span>اشتراک‌گذاری در شبکه محلی (Allow LAN)</span><input type="checkbox" id="sAllowLan" /></label>
+              <label class="switch-row"><span>تغییر خودکار سرور هنگام قطع (Smart Failover)</span><input type="checkbox" id="sFailover" /></label>
+              <label class="switch-row"><span>فعال‌سازی TUN Mode (نیازمند دسترسی ادمین)</span><input type="checkbox" id="sTun" /></label>
             </div>
             <div class="field" style="margin-top:12px">
               <label>Primary DNS (DoH / DoT)</label>
               <input id="sDns" type="text" class="ltr" placeholder="https://1.1.1.1/dns-query" />
             </div>
-            <button class="btn" onclick="saveSets()" data-i18n="btnSaveSets">ذخیره تنظیمات</button>
+            <button class="btn" onclick="saveSets()">ذخیره تنظیمات</button>
           </div>
         </div>
       </section>
@@ -915,11 +793,11 @@
       <section id="p-logs" class="page">
         <div class="card">
           <div class="card-head">
-            <span class="card-title" data-i18n="logsTitle">لاگ زنده هسته Mihomo</span>
+            <span class="card-title">لاگ زنده هسته Mihomo</span>
             <div class="row">
-              <button class="btn btn-sm" onclick="refreshLogs()" data-i18n="btnRefresh">بروزرسانی</button>
-              <button class="btn btn-ghost btn-sm" onclick="copyLogs()" data-i18n="btnCopy">کپی</button>
-              <button class="btn btn-err btn-sm" onclick="clearLogs()" data-i18n="btnClear">پاک کردن</button>
+              <button class="btn btn-sm" onclick="refreshLogs()">بروزرسانی</button>
+              <button class="btn btn-ghost btn-sm" onclick="copyLogs()">کپی</button>
+              <button class="btn btn-err btn-sm" onclick="clearLogs()">پاک کردن</button>
             </div>
           </div>
           <pre class="console" id="logsBox">هنوز لاگی ثبت نشده است.</pre>
@@ -961,37 +839,24 @@
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
     }
 
-    function setTheme(mode) {
-      document.documentElement.setAttribute('data-theme', mode);
-      localStorage.setItem('alivpn_theme', mode);
-      drawChart();
-    }
-
-    function cycleTheme() {
-      const cur = document.documentElement.getAttribute('data-theme') || 'amoled';
-      const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
-      setTheme(next);
-    }
-
+    function setTheme(mode) { document.documentElement.setAttribute('data-theme', mode); localStorage.setItem('alivpn_theme', mode); drawChart(); }
+    function cycleTheme() { const cur = document.documentElement.getAttribute('data-theme') || 'amoled'; setTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]); }
     function setAccent(hex) {
       document.documentElement.style.setProperty('--accent', hex);
       document.documentElement.style.setProperty('--accent-soft', hex + '24');
       localStorage.setItem('alivpn_accent', hex);
       document.querySelectorAll('.swatch').forEach((el) => el.classList.toggle('active', el.dataset.color === hex));
     }
-
     function toggleLang() {
-      const isFa = document.documentElement.lang === 'fa';
-      const next = isFa ? 'en' : 'fa';
+      const next = document.documentElement.lang === 'fa' ? 'en' : 'fa';
       document.documentElement.lang = next;
       document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
       $('langBadge').textContent = next === 'fa' ? 'EN' : 'FA';
       $('pageTitle').textContent = PAGE_TITLES[next][currentPage];
     }
-
     function go(name, btn) {
       currentPage = name;
       document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
@@ -1007,36 +872,26 @@
     function renderState(s) {
       state = s || state;
       const dotCls = state.connected ? 'dot ok' : (state.connecting ? 'dot wait' : (state.lastError ? 'dot err' : 'dot'));
-      const statusTxt = state.lastError || state.statusText || (state.connected ? 'متصل' : 'آفلاین');
-
       $('hdrDot').className = dotCls;
       $('heroDot').className = dotCls;
       $('hdrStatus').textContent = state.connected ? 'آنلاین' : (state.connecting ? 'اتصال...' : 'آفلاین');
-      $('lblStatus').textContent = statusTxt;
-
+      $('lblStatus').textContent = state.lastError || state.statusText || (state.connected ? 'متصل' : 'آفلاین');
       $('orbWrap').className = 'orb-wrap' + (state.connected ? ' connected' : (state.connecting ? ' connecting' : ''));
       $('btnPower').className = 'power-btn' + (state.connected ? ' connected' : (state.connecting ? ' connecting' : ''));
       $('powerLabel').textContent = state.connected ? 'قطع اتصال' : (state.connecting ? 'در حال اتصال' : 'اتصال');
       $('heroHint').textContent = state.connected ? 'تونل امن فعال است · برای قطع کلیک کنید' : 'برای برقراری اتصال امن کلیک کنید';
-
       $('downVal').textContent = fmtBytes(state.downSpeed) + '/s';
       $('upVal').textContent = fmtBytes(state.upSpeed) + '/s';
       $('downTot').textContent = 'Total: ' + fmtBytes(state.downTotal);
       $('upTot').textContent = 'Total: ' + fmtBytes(state.upTotal);
-
-      document.querySelectorAll('.mode-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.mode === (state.mode || 'rule'));
-      });
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === (state.mode || 'rule')));
 
       if (state.connected) {
         downHist.push(Number(state.downSpeed || 0));
         upHist.push(Number(state.upSpeed || 0));
         if (downHist.length > 28) downHist.shift();
         if (upHist.length > 28) upHist.shift();
-      } else {
-        downHist.fill(0);
-        upHist.fill(0);
-      }
+      } else { downHist.fill(0); upHist.fill(0); }
       drawChart();
     }
 
@@ -1046,21 +901,15 @@
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.clientWidth || 360;
       const h = canvas.clientHeight || 116;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      canvas.width = w * dpr; canvas.height = h * dpr;
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
       const peak = Math.max(64 * 1024, ...downHist, ...upHist);
       $('peakLabel').textContent = `Peak: ${fmtBytes(peak)}/s`;
-
-      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
-      ctx.lineWidth = 1;
-      for (let i = 1; i <= 3; i++) {
-        const y = (h / 4) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)'; ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) { const y = (h / 4) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
       const drawSeries = (arr, strokeColor, fillColor) => {
         const step = w / Math.max(1, arr.length - 1);
@@ -1068,20 +917,11 @@
         arr.forEach((v, idx) => {
           const x = idx * step;
           const y = h - 6 - (Math.min(v, peak) / peak) * (h - 14);
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fillStyle = fillColor;
-        ctx.fill();
+        ctx.strokeStyle = strokeColor; ctx.lineWidth = 2; ctx.stroke();
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fillStyle = fillColor; ctx.fill();
       };
-
       drawSeries(upHist, '#3b82f6', 'rgba(59,130,246,0.14)');
       drawSeries(downHist, '#10b981', 'rgba(16,185,129,0.20)');
     }
@@ -1117,10 +957,11 @@
       $('sAutoStart').checked = Boolean(s.autoStart);
       $('sAllowLan').checked = Boolean(s.allowLan);
       $('sFailover').checked = Boolean(s.smartFailover);
+      $('sTun').checked = Boolean(s.tunEnabled);
       $('sDns').value = s.primaryDns || '';
 
       const c = store.cloudSync || {};
-      $('syncUrl').value = c.serverUrl || 'https://ali-office.onrender.com';
+      $('syncUrl').value = c.serverUrl || 'https://ali-vpn-sync-server.onrender.com';
       $('syncUser').value = c.userId || 'ali';
       $('syncKey').value = c.apiKey || '';
       $('syncLast').textContent = 'آخرین همگام‌سازی: ' + (c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleString() : 'هنوز انجام نشده');
@@ -1141,10 +982,7 @@
           const delay = hist.length ? Number(hist[hist.length - 1].delay || -1) : -1;
           return { name, type: obj.type || '', delay };
         });
-
-      if (sortServersByPing) {
-        items.sort((a, b) => (a.delay > 0 ? a.delay : 99999) - (b.delay > 0 ? b.delay : 99999));
-      }
+      if (sortServersByPing) items.sort((a, b) => (a.delay > 0 ? a.delay : 99999) - (b.delay > 0 ? b.delay : 99999));
 
       box.innerHTML = items.map((s) => {
         const active = proxiesData.now === s.name;
@@ -1173,6 +1011,38 @@
         if (!r.ok) toast(r.error || 'خطا در اتصال');
         else { refreshIp(); loadProxies(); }
       }
+    }
+    async function doAutoBest() {
+      toast('در حال تست و انتخاب بهترین سرور...');
+      const r = await window.vpnApi.autoSelectBest();
+      if (r.ok) {
+        toast(`بهترین سرور: ${r.selected.name} (${r.selected.avgMs} ms)`);
+        loadProxies();
+      } else {
+        toast(r.error || 'خطا در انتخاب بهترین سرور');
+      }
+    }
+    async function smartImportClipboard() {
+      try {
+        const txt = (await navigator.clipboard.readText()).trim();
+        if (!txt) return toast('کلیپ‌بورد خالی است.');
+        const det = await window.vpnApi.detectClipboard(txt);
+        if (det.type === 'subscription_url') {
+          const r = await window.vpnApi.addSubUrl({ name: '', url: txt });
+          if (r.ok) { store = r.store; renderStore(); toast('لینک اشتراک از کلیپ‌بورد اضافه شد.'); }
+          else toast(r.error);
+        } else if (det.type === 'uri' || det.type === 'clash_yaml') {
+          const r = await window.vpnApi.importDirect({ name: 'Clipboard Config', rawConfig: txt });
+          if (r.ok) { store = r.store; renderStore(); toast('کانفیگ مستقیم از کلیپ‌بورد اضافه شد.'); }
+          else toast(r.error);
+        } else {
+          toast('محتوای کلیپ‌بورد لینک اشتراک یا کانفیگ معتبر نیست.');
+        }
+      } catch (e) { toast('خطا در خواندن کلیپ‌بورد'); }
+    }
+    async function applyPreset(id) {
+      const r = await window.vpnApi.applyPreset(id);
+      if (r.ok) { store = r.store; renderStore(); toast(`پریست ${id} اعمال شد.`); }
     }
     async function setMode(m) {
       const r = await window.vpnApi.setRoutingMode(m);
@@ -1222,15 +1092,25 @@
       const res = await window.vpnApi.runDiagnostics();
       $('diagBox').innerHTML = res.map((s) => `<div style="margin:4px 0;color:${s.ok ? '#10b981' : '#ef4444'}">${s.ok ? '✓' : '✕'} ${esc(s.name)}: ${esc(s.detail)}</div>`).join('');
     }
-    async function exportBak() {
-      const json = await window.vpnApi.exportBackup();
-      await navigator.clipboard.writeText(json);
-      toast('بکاپ JSON کپی شد.');
-    }
+    async function exportBak() { await navigator.clipboard.writeText(await window.vpnApi.exportBackup()); toast('بکاپ JSON کپی شد.'); }
     async function importBak() {
-      const txt = await navigator.clipboard.readText();
-      const r = await window.vpnApi.importBackup(txt);
+      const r = await window.vpnApi.importBackup(await navigator.clipboard.readText());
       if (r.ok) { store = r.store; renderStore(); toast('بازیابی انجام شد.'); } else toast(r.error);
+    }
+    async function exportVault() {
+      const pass = $('vaultPass').value;
+      if (!pass || pass.length < 4) return toast('رمز عبور حداقل ۴ کاراکتر وارد کنید.');
+      try {
+        const vault = await window.vpnApi.encryptBackup(pass);
+        await navigator.clipboard.writeText(vault);
+        toast('بکاپ رمزنگاری‌شده AES-256 کپی شد.');
+      } catch (e) { toast(e.message); }
+    }
+    async function importVault() {
+      const pass = $('vaultPass').value;
+      if (!pass) return toast('رمز عبور Vault را وارد کنید.');
+      const r = await window.vpnApi.decryptBackup({ vaultJson: await navigator.clipboard.readText(), password: pass });
+      if (r.ok) { store = r.store; renderStore(); toast('بازیابی Vault انجام شد.'); } else toast(r.error);
     }
     const syncCfg = () => ({ serverUrl: $('syncUrl').value, userId: $('syncUser').value, apiKey: $('syncKey').value });
     async function saveSync() { store.cloudSync = await window.vpnApi.saveCloudConfig(syncCfg()); renderStore(); toast('تنظیمات Cloud Sync ذخیره شد.'); }
@@ -1252,6 +1132,7 @@
         autoStart: $('sAutoStart').checked,
         allowLan: $('sAllowLan').checked,
         smartFailover: $('sFailover').checked,
+        tunEnabled: $('sTun').checked,
         primaryDns: $('sDns').value.trim()
       });
       toast('تنظیمات ذخیره شد.');
@@ -1265,7 +1146,11 @@
       out.textContent = 'در حال اجرا...';
       try {
         let res;
-        if (kind === 'speed') res = await window.vpnApi.runSpeedTest();
+        if (kind === 'autobest') res = await window.vpnApi.autoSelectBest();
+        else if (kind === 'liveconns') res = await window.vpnApi.trafficSnapshot();
+        else if (kind === 'killconns') res = await window.vpnApi.closeAllConnections();
+        else if (kind === 'speed') res = await window.vpnApi.runSpeedTest();
+        else if (kind === 'dns') res = await window.vpnApi.dnsCheck();
         else if (kind === 'audit') res = await window.vpnApi.securityAudit();
         else if (kind === 'bench') res = await window.vpnApi.runBenchmark({ rounds: 2, concurrency: 5 });
         else if (kind === 'pac') {
@@ -1274,9 +1159,13 @@
         }
         else if (kind === 'lan') res = await window.vpnApi.lanEndpoints();
         else if (kind === 'ports') res = await window.vpnApi.checkCorePorts();
+        else if (kind === 'procs') res = await window.vpnApi.listProcesses();
         else if (kind === 'tun') res = await window.vpnApi.tunStatus();
         else if (kind === 'geo') res = await window.vpnApi.geoUpdateAll();
+        else if (kind === 'firewall') res = await window.vpnApi.addFirewallRule();
+        else if (kind === 'sessions') res = await window.vpnApi.sessionSummary();
         else if (kind === 'usage') res = await window.vpnApi.usageProjection();
+        else if (kind === 'wifi') res = await window.vpnApi.wifiSsid();
         else if (kind === 'log') res = await window.vpnApi.analyzeLogs();
         else if (kind === 'sys') res = await window.vpnApi.systemInfo();
         else if (kind === 'sleep30') res = await window.vpnApi.sleepTimerStart(30);
